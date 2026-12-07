@@ -8,15 +8,15 @@ nome = str(input('Digite o nome completo: ')).strip() # .strip elimina os espaç
 print('Analisando seu nome...')
 
 #nome com todas as letras maiúsculas
-print('Seu nome em maiúsculas é {}'.format(nome.upper()))
+print(f'Seu nome em maiúsculas é {nome.upper()}')
 
 #nome com todas as letras minúsculas
-print('Seu nome em minúsculas é {}'.format(nome.lower()))
+print(f'Seu nome em minúsculas é {nome.lower()}')
 
 #quantas letras tem (sem espaços)
-print('Seu nome tem ao todo {} letras'.format(len(nome) - nome.count(' ')))
+print(f'Seu nome tem ao todo {len(nome) - nome.count(' ')} letras')
 
 #quantas letras tem no primeiro nome
-# print('Seu primeiro nome tem {} letras'.format(nome.find(' ')))
+# print(f'Seu primeiro nome tem {nome.find(' ')} letras')
 nome = nome.split()
-print('Seu primeiro nome é {}, e ele tem {} letras'.format(nome[0], len(nome[0])))
+print(f'Seu primeiro nome é {nome[0]}, e ele tem {len(nome[0])} letras')
