@@ -1,4 +1,4 @@
-# Python 3 — Curso em Vídeo
+# Python 3 - Curso em Vídeo
 
 Repositório dedicado à resolução revisada e comentada dos exercícios do curso de **Python 3** ministrado pelo professor Gustavo Guanabara ([Curso em Vídeo](https://www.cursoemvideo.com/)), com foco em lógica de programação, estruturas de dados, código limpo e versionamento com Git e GitHub via terminal.
 
