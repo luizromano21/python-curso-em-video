@@ -6,7 +6,7 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
 
 | Diretório | Módulo | Faixa de Exercícios | Status |
 | :--- | :--- | :--- | :--- |
-| `mundo-1/` | Fundamentos, operadores, módulos e manipulação de texto | `ex001` – `ex035` | Em andamento (`ex001` ao `ex021`) |
+| `mundo-1/` | Fundamentos, operadores, módulos e manipulação de texto | `ex001` – `ex035` | Em andamento (`ex001` ao `ex023`) |
 | `mundo-2/` | Estruturas de controle (`if/elif`, `for`, `while`) | `ex036` – `ex071` | Aguardando organização |
 | `mundo-3/` | Estruturas compostas, funções, modularização e exceções | `ex072` – `ex115` | Aguardando organização |
 | `mundo-4/` | Programação Orientada a Objetos (POO) | `ex116+` | Aguardando organização |
