@@ -1,0 +1,34 @@
+# Python 3 — Curso em Vídeo
+
+Repositório dedicado à resolução revisada e comentada dos exercícios do curso de **Python 3** ministrado pelo professor Gustavo Guanabara ([Curso em Vídeo](https://www.cursoemvideo.com/)), com foco em lógica de programação, estruturas de dados, código limpo e versionamento com Git e GitHub via terminal.
+
+## Estrutura do Repositório
+
+| Diretório | Módulo | Faixa de Exercícios | Status |
+| :--- | :--- | :--- | :--- |
+| `mundo-1/` | Fundamentos, operadores, módulos e manipulação de texto | `ex001` – `ex035` | Em andamento (`ex001` ao `ex021`) |
+| `mundo-2/` | Estruturas de controle (`if/elif`, `for`, `while`) | `ex036` – `ex071` | Aguardando organização |
+| `mundo-3/` | Estruturas compostas, funções, modularização e exceções | `ex072` – `ex115` | Aguardando organização |
+| `mundo-4/` | Programação Orientada a Objetos (POO) | `ex116+` | Aguardando organização |
+
+## Tecnologias e Ferramentas
+
+* **Linguagem:** Python 3.15
+* **Ambiente de Desenvolvimento:** Visual Studio Code
+* **Controle de Versão:** Git e GitHub (fluxo via CLI)
+
+## Como Executar os Exercícios Localmente
+
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/luizromano21/python-curso-em-video.git
+   ```
+2. Acesse a pasta do projeto:
+   ```bash
+   cd python-curso-em-video
+   ```
+3. Execute qualquer exercício pelo terminal:
+   ```bash
+   python mundo-1/ex001.py
+   ```
+   *(Observação: o `ex021.py` utiliza a biblioteca `pygame` para reprodução de áudio. Para executá-lo, instale a dependência com `pip install pygame` e rode o script de dentro da pasta `mundo-1/` para que o arquivo `ex021.mp3` seja localizado).*
