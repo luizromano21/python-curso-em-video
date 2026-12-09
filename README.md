@@ -11,6 +11,13 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
 | `mundo-3/` | Estruturas compostas, funções, modularização e exceções | `ex072` – `ex115` | Aguardando organização |
 | `mundo-4/` | Programação Orientada a Objetos (POO) | `ex116+` | Aguardando organização |
 
+## Progresso no Curso
+
+- [x] **Mundo 1:** Fundamentos (ex001 ao ex035)
+- [ ] **Mundo 2:** Estruturas de Controle *(em andamento - ex036+)*
+- [ ] **Mundo 3:** Estruturas Compostas
+- [ ] **Mundo 4:** Programação Orientada a Objetos 
+
 ## Tecnologias e Ferramentas
 
 * **Linguagem:** Python 3.15
