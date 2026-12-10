@@ -9,12 +9,14 @@
 
 pti = float(input('Digite a nota da PTI: '))
 quiz = float(input('Digite a nota do Quiz: '))
-opcao = str(input('Fez a prova presencial? [S/N] ')).strip().upper() 
+nota_minima = (6.0 - ((pti * 0.20) + (quiz * 0.20))) / 0.60 
+opcao = str(input('Vai fazer a prova presencial? [S/N] ')).strip().upper() 
 
 while opcao not in ('S', 'N'):
-    opcao = str(input('OPÇÃO INVÁLIDA! Fez a prova presencial? [S/N] ')).strip().upper()
+    opcao = str(input('OPÇÃO INVÁLIDA! Vai fazer a prova presencial? [S/N] ')).strip().upper()
 
 if opcao == 'S':
+    print(f'A nota mínima da prova deve ser {nota_minima:.2f}, para atingir a média 6.0.')
     prova = float(input('Digite a nota da prova: '))
     media = (pti * 20 / 100) + (quiz * 20 / 100) + (prova * 60 / 100)
     
