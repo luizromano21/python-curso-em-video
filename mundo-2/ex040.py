@@ -4,6 +4,7 @@
 # Média maior ou igual a 6.0: APROVADO
 # Exercício modificado para atenter a média de notas e aprovação do SENAC EAD.
 # Notas: PTI (20%) | Quiz (20%) | Prova (60%) - Média menor que 6.0 faz a PROVA DE RECUPERAÇÃO.
+# O programa deve mostrar a nota mínima que deve ser tirada na prova para atingir a média 6.0.
 # OBS: Só pode realizar a prova de recuperação quem fez a prova presencial.
 # Maior nota entre a média final e a nota da prova de recuperaçÃo passa a ser a média final.
 
