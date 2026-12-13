@@ -40,6 +40,16 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
    ```
    *(Observação: o `ex021.py` utiliza a biblioteca `pygame` para reprodução de áudio. Para executá-lo, instale a dependência com `pip install pygame` e rode o script de dentro da pasta `mundo-1/` para que o arquivo `ex021.mp3` seja localizado).*
 
-   ## Demonstração Interativa
+## Demonstrações Interativas (Depuração Visual)
 
-- [Simulador Visual — Caixa Eletrônico (`ex071.py`)](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex071.html)
+Simuladores executáveis diretamente no navegador via GitHub Pages com acompanhamento linha a linha:
+
+| Exercício | Módulo | Tema | Simulador Online |
+| :--- | :---: | :--- | :--- |
+| `ex035.py` | Mundo 1 | Analisador de Triângulos | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-1/simulador_ex035.html) |
+| `ex045.py` | Mundo 2 | Jokenpô (Pedra, Papel e Tesoura) | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex045.html) |
+| `ex053.py` | Mundo 2 | Detector de Palíndromo | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex053.html) |
+| `ex062.py` | Mundo 2 | Super Progressão Aritmética v3.0 | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex062.html) |
+| `ex063.py` | Mundo 2 | Sequência de Fibonacci v1.0 | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex063.html) |
+| `ex068.py` | Mundo 2 | Jogo do Par ou Ímpar | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex068.html) |
+| `ex071.py` | Mundo 2 | Simulador de Caixa Eletrônico | [Abrir Simulador](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex071.html) |
