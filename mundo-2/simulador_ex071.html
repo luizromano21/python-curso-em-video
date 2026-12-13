@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depuração Visual - mundo-2/ex071.py (Caixa Eletrônico)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --vscode-bg: #1e1e1e;
+            --vscode-sidebar: #252526;
+            --vscode-activity: #333333;
+            --vscode-tab-inactive: #2d2d2d;
+            --vscode-border: #3c3c3c;
+            --vscode-ruler: #6e4b8a;
+            --vscode-status: #007acc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #141414;
+            color: #cccccc;
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Scrollbars estilo VS Code */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555555;
+        }
+
+        /* Destaque da linha atual de depuração */
+        .active-debug-line {
+            background-color: rgba(255, 204, 0, 0.14);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        /* Animação de pulso quando uma variável muda */
+        @keyframes varPulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75);
+                border-color: #facc15;
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 0 8px rgba(250, 204, 21, 0);
+                border-color: #fde047;
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+            }
+        }
+
+        .var-changed {
+            animation: varPulse 0.45s ease-out;
+        }
+
+        /* Animação da cédula saindo da gaveta */
+        @keyframes dispenseBill {
+            0% {
+                opacity: 0;
+                transform: translateY(-16px) scale(0.92);
+            }
+            60% {
+                opacity: 1;
+                transform: translateY(3px) scale(1.03);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .bill-dispense-anim {
+            animation: dispenseBill 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Cursor piscante no terminal */
+        @keyframes blinkCursor {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            background-color: #cccccc;
+            vertical-align: middle;
+            animation: blinkCursor 1s infinite;
+        }
+
+        /* Régua roxa na coluna 88 */
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.25rem + 88ch);
+            width: 1px;
+            background-color: #6e4b8a;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#181818] text-[#cccccc] select-none">
+
+    <!-- Barra Superior Estilo VS Code -->
+    <header class="h-9 bg-[#323233] border-b border-[#252526] flex items-center justify-between px-3 text-xs text-[#cccccc] shrink-0">
+        <div class="flex items-center gap-3">
+            <!-- Ícone VS Code -->
+            <div class="flex items-center gap-1.5 text-[#3794ff] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+                </svg>
+                <span class="hidden sm:inline text-[#cccccc] font-normal">Exercícios Revisados</span>
+            </div>
+            <div class="hidden md:flex items-center gap-3 text-[#9d9d9d]">
+                <span>Arquivo</span>
+                <span>Editar</span>
+                <span>Seleção</span>
+                <span>Exibir</span>
+                <span>Executar</span>
+            </div>
+        </div>
+
+        <!-- Barra de Título Central -->
+        <div class="bg-[#242424] border border-[#3c3c3c] rounded-md px-4 py-0.5 text-[11px] text-[#cccccc] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="header-status-dot"></span>
+            <span>Depuração Linha a Linha — <strong class="text-white">ex071.py</strong></span>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] text-[#9d9d9d]">
+            <span class="hidden sm:inline bg-[#252526] px-2 py-0.5 rounded border border-[#3c3c3c]">Régua: 88 cols</span>
+        </div>
+    </header>
+
+    <!-- Área Principal Split-Screen (Esquerda: VS Code | Direita: Prática) -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- ============================================================ -->
+        <!-- COLUNA ESQUERDA (50%): EDITOR VS CODE FIEL                   -->
+        <!-- ============================================================ -->
+        <section class="w-full lg:w-1/2 flex flex-col bg-[#1e1e1e] border-b lg:border-b-0 lg:border-r border-[#333333] min-h-[460px]">
+
+            <!-- Barra de Abas do Editor -->
+            <div class="h-9 bg-[#252526] flex items-center overflow-x-auto border-b border-[#1e1e1e] text-xs shrink-0">
+                <div class="flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex064.py</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex065.py</span>
+                </div>
+                <div class="hidden md:flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex066.py</span>
+                </div>
+                <div class="hidden xl:flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex069.py</span>
+                </div>
+                <div class="flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex070.py</span>
+                </div>
+                <!-- Aba Ativa ex071.py -->
+                <div class="flex items-center gap-2 px-3.5 h-full bg-[#1e1e1e] text-white border-t-2 border-t-[#007acc] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span class="font-medium">ex071.py</span>
+                    <span class="text-[#73c991] text-[10px] font-semibold">U</span>
+                </div>
+            </div>
+
+            <!-- Breadcrumb -->
+            <div class="h-6 bg-[#1e1e1e] px-4 flex items-center gap-1.5 text-[11px] text-[#8b8b8b] border-b border-[#2a2a2a] shrink-0">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                <span class="text-[#cccccc]">ex071.py</span>
+                <span>›</span>
+                <span id="breadcrumb-context" class="text-amber-400/90 font-mono-code">Inicialização</span>
+            </div>
+
+            <!-- Corpo do Editor com Activity Bar + Código -->
+            <div class="flex-1 flex relative overflow-hidden">
+
+                <!-- Barra Lateral de Ícones (Activity Bar) -->
+                <div class="w-11 bg-[#333333] flex flex-col items-center py-3 gap-5 text-[#858585] shrink-0 border-r border-[#252526]">
+                    <!-- Explorador -->
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <!-- Pesquisa -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <!-- Controle do Código-Fonte (Git) -->
+                    <div class="relative">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                            <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                            <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                        </svg>
+                        <span class="absolute -bottom-1 -right-1.5 bg-[#007acc] text-white text-[9px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">1</span>
+                    </div>
+                    <!-- Executar e Depurar (Ativo) -->
+                    <div class="relative p-1.5 rounded bg-[#252526] text-amber-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Área do Código Fonte -->
+                <div class="flex-1 overflow-auto relative py-2 font-mono-code text-[12.5px] sm:text-[13px] leading-[1.65]" id="code-container">
+                    <!-- Régua Roxa na Coluna 88 -->
+                    <div class="ruler-88 hidden sm:block" title="Limite PEP 8 / Black (88 caracteres)"></div>
+
+                    <!-- Linhas de código geradas via JS -->
+                    <div id="code-lines" class="min-w-[650px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- COLUNA DIREITA (50%): O QUE O PROGRAMA FAZ NA PRÁTICA         -->
+        <!-- ============================================================ -->
+        <section class="w-full lg:w-1/2 flex flex-col bg-[#18181b] overflow-y-auto">
+
+            <!-- Cabeçalho e Controles da Simulação -->
+            <div class="p-3.5 sm:p-4 bg-[#202024] border-b border-[#2e2e34] flex flex-col gap-3 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30">AO VIVO</span>
+                            O que o programa faz na prática
+                        </h1>
+                        <p class="text-xs text-[#9ca3af] mt-0.5">
+                            Acompanhe o passo a passo da execução e as pilhas de cédulas do caixa eletrônico
+                        </p>
+                    </div>
+
+                    <!-- Campo para testar outro valor -->
+                    <form id="saque-form" class="flex items-center gap-1.5 bg-[#141417] p-1 rounded-lg border border-[#32323a]">
+                        <label for="input-saque" class="text-[11px] text-[#a1a1aa] pl-2 font-medium">Saque R$</label>
+                        <input
+                            id="input-saque"
+                            type="number"
+                            min="1"
+                            max="9999"
+                            value="999"
+                            class="w-16 bg-[#242429] text-white text-xs font-mono-code font-semibold px-2 py-1 rounded border border-[#3f3f46] focus:outline-none focus:border-amber-400"
+                        />
+                        <button
+                            type="submit"
+                            class="px-2.5 py-1 rounded bg-[#2d2d35] hover:bg-[#3a3a45] text-xs font-medium text-white transition cursor-pointer"
+                            title="Aplicar novo valor de saque"
+                        >
+                            Aplicar
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Barra de Controles de Reprodução -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-1.5">
+                        <!-- Play / Pause -->
+                        <button
+                            id="btn-play-pause"
+                            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                        >
+                            <span id="play-pause-icon">⏸</span>
+                            <span id="play-pause-label">Pausar</span>
+                        </button>
+
+                        <!-- Passo Anterior -->
+                        <button
+                            id="btn-prev"
+                            class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] disabled:opacity-40 text-white text-xs font-medium transition cursor-pointer"
+                            title="Voltar 1 passo"
+                        >
+                            ◀ Anterior
+                        </button>
+
+                        <!-- Próxima Linha -->
+                        <button
+                            id="btn-next"
+                            class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] disabled:opacity-40 text-white text-xs font-medium transition cursor-pointer"
+                            title="Avançar 1 passo"
+                        >
+                            Próxima ▶
+                        </button>
+
+                        <!-- Reiniciar -->
+                        <button
+                            id="btn-reset"
+                            class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] text-[#d4d4d8] text-xs font-medium transition cursor-pointer"
+                            title="Reiniciar do início"
+                        >
+                            ↺ Reiniciar
+                        </button>
+                    </div>
+
+                    <!-- Seletor de Velocidade -->
+                    <div class="flex items-center gap-2">
+                        <label for="speed-select" class="text-[11px] text-[#a1a1aa]">Velocidade:</label>
+                        <select
+                            id="speed-select"
+                            class="bg-[#242429] text-white text-xs rounded-lg px-2.5 py-1.5 border border-[#3f3f46] focus:outline-none focus:border-amber-400 cursor-pointer"
+                        >
+                            <option value="1300">1x Didático</option>
+                            <option value="650" selected>2x Médio</option>
+                            <option value="220">5x Rápido</option>
+                            <option value="jump">Instantâneo até troca de nota</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Barra de Progresso dos Passos -->
+                <div class="flex items-center gap-3 text-[11px] text-[#a1a1aa]">
+                    <span>Passo <strong id="step-counter" class="text-white font-mono-code">1 / 1</strong></span>
+                    <div class="flex-1 h-1.5 bg-[#2a2a30] rounded-full overflow-hidden">
+                        <div id="step-progress-bar" class="h-full bg-amber-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                    <span id="loop-badge" class="px-2 py-0.5 rounded bg-[#27272a] text-[#d4d4d8] font-mono-code">Volta 0</span>
+                </div>
+            </div>
+
+            <!-- Conteúdo Principal do Painel Direito -->
+            <div class="p-3.5 sm:p-4 flex flex-col gap-3.5 flex-1">
+
+                <!-- 1. Card: Na prática agora -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            Na prática agora (Linha <span id="explain-line-num">6</span>)
+                        </span>
+                        <span id="explain-phase-tag" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+                            Entrada de Dados
+                        </span>
+                    </div>
+                    <p id="explain-text" class="text-xs sm:text-sm text-[#f4f4f5] leading-relaxed">
+                        Carregando simulação...
+                    </p>
+                </div>
+
+                <!-- 2. Painel de Variáveis na Memória -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+                            Variáveis na Memória (RAM)
+                        </h2>
+                        <span class="text-[11px] text-[#71717a]">Atualizadas a cada linha</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <!-- Variável: saque -->
+                        <div id="card-var-saque" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="text-[11px] font-mono-code text-[#9cdcfe]">saque</div>
+                            <div id="val-var-saque" class="text-base sm:text-lg font-bold font-mono-code text-white mt-0.5">R$ 999</div>
+                            <div class="text-[10px] text-[#71717a] mt-0.5">Valor solicitado</div>
+                        </div>
+
+                        <!-- Variável: total -->
+                        <div id="card-var-total" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono-code text-[#9cdcfe]">total</span>
+                                <span id="pct-var-total" class="text-[10px] font-mono-code text-emerald-400">100%</span>
+                            </div>
+                            <div id="val-var-total" class="text-base sm:text-lg font-bold font-mono-code text-emerald-400 mt-0.5">R$ 999</div>
+                            <div class="w-full h-1.5 bg-[#27272f] rounded-full overflow-hidden mt-1.5">
+                                <div id="bar-var-total" class="h-full bg-emerald-400 transition-all duration-200" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Variável: cedula_atual -->
+                        <div id="card-var-cedula" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="text-[11px] font-mono-code text-[#9cdcfe]">cedula_atual</div>
+                            <div id="val-var-cedula" class="text-base sm:text-lg font-bold font-mono-code text-amber-400 mt-0.5">R$ 50</div>
+                            <div class="text-[10px] text-[#71717a] mt-0.5">Pilha selecionada</div>
+                        </div>
+
+                        <!-- Variável: total_cedulas -->
+                        <div id="card-var-cont" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="text-[11px] font-mono-code text-[#9cdcfe]">total_cedulas</div>
+                            <div id="val-var-cont" class="text-base sm:text-lg font-bold font-mono-code text-sky-400 mt-0.5">0</div>
+                            <div class="text-[10px] text-[#71717a] mt-0.5">Notas da pilha</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Visualização do Caixa Eletrônico (4 Gavetas + Bandeja de Saída) -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+                            Caixa Eletrônico — Gavetas de Cédulas
+                        </h2>
+                        <span id="atm-dispenser-status" class="text-[11px] font-medium text-amber-300">
+                            Aguardando início...
+                        </span>
+                    </div>
+
+                    <!-- 4 Gavetas -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <!-- Gaveta R$ 50 (Dourada) -->
+                        <div id="drawer-50" class="rounded-xl p-2.5 border-2 border-[#34343d] bg-[#18181c] transition-all relative overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 font-mono-code font-bold text-xs">
+                                    R$ 50
+                                </span>
+                                <span id="badge-drawer-50" class="text-[10px] font-semibold text-zinc-500">Em espera</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline justify-between">
+                                <span id="count-drawer-50" class="text-lg font-bold font-mono-code text-white">0x</span>
+                                <span id="sub-drawer-50" class="text-xs font-mono-code text-yellow-400/90">= R$ 0</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 w-full rounded bg-yellow-500/15 overflow-hidden">
+                                <div id="fill-drawer-50" class="h-full bg-yellow-400 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Gaveta R$ 20 (Âmbar) -->
+                        <div id="drawer-20" class="rounded-xl p-2.5 border-2 border-[#34343d] bg-[#18181c] transition-all relative overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded bg-amber-600/20 text-amber-300 border border-amber-500/40 font-mono-code font-bold text-xs">
+                                    R$ 20
+                                </span>
+                                <span id="badge-drawer-20" class="text-[10px] font-semibold text-zinc-500">Em espera</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline justify-between">
+                                <span id="count-drawer-20" class="text-lg font-bold font-mono-code text-white">0x</span>
+                                <span id="sub-drawer-20" class="text-xs font-mono-code text-amber-400/90">= R$ 0</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 w-full rounded bg-amber-500/15 overflow-hidden">
+                                <div id="fill-drawer-20" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Gaveta R$ 10 (Vermelha) -->
+                        <div id="drawer-10" class="rounded-xl p-2.5 border-2 border-[#34343d] bg-[#18181c] transition-all relative overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono-code font-bold text-xs">
+                                    R$ 10
+                                </span>
+                                <span id="badge-drawer-10" class="text-[10px] font-semibold text-zinc-500">Em espera</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline justify-between">
+                                <span id="count-drawer-10" class="text-lg font-bold font-mono-code text-white">0x</span>
+                                <span id="sub-drawer-10" class="text-xs font-mono-code text-rose-400/90">= R$ 0</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 w-full rounded bg-rose-500/15 overflow-hidden">
+                                <div id="fill-drawer-10" class="h-full bg-rose-500 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Gaveta R$ 1 (Verde) -->
+                        <div id="drawer-1" class="rounded-xl p-2.5 border-2 border-[#34343d] bg-[#18181c] transition-all relative overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono-code font-bold text-xs">
+                                    R$ 1
+                                </span>
+                                <span id="badge-drawer-1" class="text-[10px] font-semibold text-zinc-500">Em espera</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline justify-between">
+                                <span id="count-drawer-1" class="text-lg font-bold font-mono-code text-white">0x</span>
+                                <span id="sub-drawer-1" class="text-xs font-mono-code text-emerald-400/90">= R$ 0</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 w-full rounded bg-emerald-500/15 overflow-hidden">
+                                <div id="fill-drawer-1" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bandeja de Saída Animada -->
+                    <div class="mt-3 rounded-lg bg-[#151518] border border-[#2c2c34] px-3 py-2 flex items-center justify-between gap-2 min-h-[44px]">
+                        <div class="flex items-center gap-2 overflow-x-auto" id="dispensed-tray">
+                            <span class="text-[11px] text-[#71717a]">Bandeja de contagem vazia</span>
+                        </div>
+                        <div class="text-xs font-mono-code text-zinc-300 shrink-0">
+                            Entregue: <strong id="total-delivered" class="text-emerald-400">R$ 0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Terminal Integrado VS Code -->
+                <div class="rounded-xl bg-[#181818] border border-[#32323a] flex flex-col flex-1 min-h-[145px] overflow-hidden">
+                    <div class="h-7 bg-[#252526] px-3 flex items-center justify-between border-b border-[#333333] text-[11px]">
+                        <div class="flex items-center gap-4">
+                            <span class="text-[#888888] hidden sm:inline">PROBLEMAS</span>
+                            <span class="text-[#888888] hidden sm:inline">SAÍDA</span>
+                            <span class="text-white font-semibold border-b border-[#007acc] py-1">TERMINAL</span>
+                        </div>
+                        <span class="text-[#888888] font-mono-code text-[10px]">Python 3.15 — powershell</span>
+                    </div>
+                    <div id="terminal-output" class="p-3 font-mono-code text-xs leading-relaxed text-[#cccccc] flex-1 overflow-y-auto">
+                        <div class="text-[#6a9955] mb-1">PS C:\Users\luizr\...\mundo-2&gt; python ex071.py</div>
+                        <div id="terminal-lines"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Barra de Status Inferior Estilo VS Code -->
+    <footer class="h-6 bg-[#007acc] text-white text-[11px] px-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1 font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 3v12m0 0a3 3 0 103 3m-3-3a3 3 0 013 3m9-12a3 3 0 10-3 3m3-3a3 3 0 01-3 3m0 0v6"/>
+                </svg>
+                main*
+            </span>
+            <span class="flex items-center gap-1">⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <span id="status-cursor-pos" class="hidden sm:inline">Ln 6, Col 1</span>
+            <span class="hidden md:inline">Espaços: 4</span>
+            <span class="hidden md:inline">UTF-8</span>
+            <span class="hidden sm:inline">CRLF</span>
+            <span>{} Python</span>
+            <span class="font-medium">Python 3.15 (64-bit)</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-2/ex071.py (LINHAS 1 A 27)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Crie um programa que simule o funcionamento de um caixa eletrônico.", type: "comment" },
+            { num: 2,  text: "# No início, pergunte ao usuário qual será o valor a ser sacado (número inteiro)", type: "comment" },
+            { num: 3,  text: "# O programa vai informar quantas cédulas de cada valor serão entregues.", type: "comment" },
+            { num: 4,  text: "# OBS. Considere que o caixa possui cédulas de R$50, R$20, R$10, R$1.", type: "comment" },
+            { num: 5,  text: "", type: "blank" },
+            { num: 6,  text: "saque = int(input('Qual o valor do saque? R$'))", type: "code" },
+            { num: 7,  text: "total = saque", type: "code" },
+            { num: 8,  text: "cedula_atual = 50", type: "code" },
+            { num: 9,  text: "total_cedulas = 0", type: "code" },
+            { num: 10, text: "", type: "blank" },
+            { num: 11, text: "while True:", type: "code" },
+            { num: 12, text: "    if total >= cedula_atual:", type: "code" },
+            { num: 13, text: "        total -= cedula_atual", type: "code" },
+            { num: 14, text: "        total_cedulas += 1", type: "code" },
+            { num: 15, text: "    else:", type: "code" },
+            { num: 16, text: "        if total_cedulas > 0:", type: "code" },
+            { num: 17, text: "            print(f'Total de {total_cedulas} cédulas de R${cedula_atual}.')", type: "code" },
+            { num: 18, text: "        if cedula_atual == 50:", type: "code" },
+            { num: 19, text: "            cedula_atual = 20", type: "code" },
+            { num: 20, text: "        elif cedula_atual == 20:", type: "code" },
+            { num: 21, text: "            cedula_atual = 10", type: "code" },
+            { num: 22, text: "        elif cedula_atual == 10:", type: "code" },
+            { num: 23, text: "            cedula_atual = 1", type: "code" },
+            { num: 24, text: "        total_cedulas = 0", type: "code" },
+            { num: 25, text: "        if total == 0:", type: "code" },
+            { num: 26, text: "            break", type: "code" },
+            { num: 27, text: "", type: "blank" }
+        ];
+
+        // Syntax highlighting fiel ao tema Dark+ do VS Code
+        function highlightPython(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="text-[#6a9955]">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            let html = escapeHtml(lineObj.text);
+
+            // Strings (simples e f-strings)
+            html = html.replace(/(f?'[^']*')/g, (match) => {
+                if (match.startsWith("f'")) {
+                    const inner = match.slice(2, -1).replace(/(\{[^}]+\})/g, '<span class="text-[#569cd6]">$1</span>');
+                    return `<span class="text-[#569cd6]">f</span><span class="text-[#ce9178]">'${inner}'</span>`;
+                }
+                return `<span class="text-[#ce9178]">${match}</span>`;
+            });
+
+            // Palavras-chave de controle (roxo VS Code #c586c0)
+            html = html.replace(/\b(while|if|else|elif|break)\b/g, '<span class="text-[#c586c0]">$1</span>');
+
+            // Booleanos e built-ins
+            html = html.replace(/\b(True|False|None)\b/g, '<span class="text-[#569cd6]">$1</span>');
+            html = html.replace(/\b(int|input|print)\b(?=\()/g, '<span class="text-[#dcdcaa]">$1</span>');
+
+            // Números (fora de tags HTML)
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="text-[#b5cea8]">$1</span>');
+
+            return html;
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // Renderiza as 27 linhas no editor esquerdo
+        function renderEditorLines() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div
+                    id="code-row-${line.num}"
+                    class="flex items-center px-2 transition-colors duration-150 relative"
+                >
+                    <!-- Margem da seta amarela de depuração -->
+                    <span class="w-4 inline-flex items-center justify-center shrink-0">
+                        <span id="arrow-${line.num}" class="hidden text-amber-400 text-xs font-bold">➤</span>
+                    </span>
+                    <!-- Número da linha -->
+                    <span class="w-7 text-right pr-3 text-[#858585] select-none shrink-0" id="lnum-${line.num}">
+                        ${line.num}
+                    </span>
+                    <!-- Conteúdo da linha -->
+                    <pre class="m-0 whitespace-pre text-[#d4d4d4]">${highlightPython(line)}</pre>
+                    <!-- Badge inline para condições (True / False) -->
+                    <span id="cond-badge-${line.num}" class="hidden ml-3 px-2 py-0.5 rounded text-[11px] font-semibold tracking-tight shrink-0"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. MOTOR DE EXECUÇÃO PASSO A PASSO (GERA TODOS OS PASSOS EXATOS)
+        // =========================================================================
+        function generateExecutionSteps(saqueValor) {
+            const steps = [];
+            let saque = saqueValor;
+            let total = null;
+            let cedula_atual = null;
+            let total_cedulas = null;
+            let volta = 0;
+
+            const drawers = { 50: 0, 20: 0, 10: 0, 1: 0 };
+            const skipped = { 50: false, 20: false, 10: false, 1: false };
+            const terminalLogs = [];
+
+            const snapshot = (line, phase, context, explanation, condBadge = null, changedVars = [], justDispensed = null, isKeyTransition = false) => {
+                steps.push({
+                    line,
+                    phase,
+                    context,
+                    explanation,
+                    condBadge,
+                    changedVars,
+                    justDispensed,
+                    isKeyTransition,
+                    volta,
+                    state: {
+                        saque,
+                        total,
+                        cedula_atual,
+                        total_cedulas,
+                        drawers: { ...drawers },
+                        skipped: { ...skipped },
+                        terminalLogs: [...terminalLogs]
+                    }
+                });
+            };
+
+            // Linha 6: Leitura do saque
+            terminalLogs.push(`Qual o valor do saque? R$${saque}`);
+            snapshot(
+                6,
+                "Entrada de Dados",
+                "Leitura do saque",
+                `O programa solicita o valor ao usuário e guarda ${saque} (inteiro) na variável saque.`,
+                null,
+                ["saque"],
+                null,
+                true
+            );
+
+            // Linha 7: total = saque
+            total = saque;
+            snapshot(
+                7,
+                "Inicialização",
+                "Cópia do saldo",
+                `Copia o valor de saque (R$ ${saque}) para a variável total, que será descontada a cada cédula entregue.`,
+                null,
+                ["total"]
+            );
+
+            // Linha 8: cedula_atual = 50
+            cedula_atual = 50;
+            snapshot(
+                8,
+                "Inicialização",
+                "Pilha inicial: R$ 50",
+                `Posiciona o braço mecânico do caixa eletrônico na maior cédula disponível: R$ 50.`,
+                null,
+                ["cedula_atual"]
+            );
+
+            // Linha 9: total_cedulas = 0
+            total_cedulas = 0;
+            snapshot(
+                9,
+                "Inicialização",
+                "Zera contador",
+                `Inicia o contador total_cedulas em 0 para registrar quantas notas de R$ 50 serão retiradas.`,
+                null,
+                ["total_cedulas"]
+            );
+
+            // Laço while True (linhas 11 a 26)
+            while (true) {
+                volta += 1;
+
+                // Linha 11: while True:
+                snapshot(
+                    11,
+                    "Laço Infinito",
+                    `Volta ${volta} — while True`,
+                    `Início da volta ${volta} do laço while True. O programa só sairá deste bloco quando encontrar o comando break.`,
+                    null,
+                    []
+                );
+
+                // Linha 12: if total >= cedula_atual:
+                const cabeNota = total >= cedula_atual;
+                snapshot(
+                    12,
+                    "Decisão Principal",
+                    `Volta ${volta} — Testando R$ ${cedula_atual}`,
+                    cabeNota
+                        ? `Compara o saldo restante (R$ ${total}) com a cédula atual (R$ ${cedula_atual}). Como ${total} >= ${cedula_atual} é Verdadeiro, entra no bloco if para retirar uma nota.`
+                        : `Compara o saldo restante (R$ ${total}) com a cédula atual (R$ ${cedula_atual}). Como ${total} >= ${cedula_atual} é Falso, não cabe mais nenhuma nota de R$ ${cedula_atual} — desvia para o else.`,
+                    { text: `${total} >= ${cedula_atual} → ${cabeNota ? "True" : "False"}`, isTrue: cabeNota },
+                    []
+                );
+
+                if (cabeNota) {
+                    // Linha 13: total -= cedula_atual
+                    const saldoAnterior = total;
+                    total -= cedula_atual;
+                    snapshot(
+                        13,
+                        "Desconto de Saldo",
+                        `Retirando R$ ${cedula_atual}`,
+                        `Desconta R$ ${cedula_atual} do saldo restante: R$ ${saldoAnterior} - R$ ${cedula_atual} = R$ ${total}.`,
+                        null,
+                        ["total"]
+                    );
+
+                    // Linha 14: total_cedulas += 1
+                    total_cedulas += 1;
+                    drawers[cedula_atual] += 1;
+                    snapshot(
+                        14,
+                        "Contagem de Cédula",
+                        `${total_cedulas}ª nota de R$ ${cedula_atual}`,
+                        `Soma +1 ao contador (total_cedulas = ${total_cedulas}) e envia 1 cédula de R$ ${cedula_atual} para a bandeja. O fluxo volta agora para a linha 11.`,
+                        null,
+                        ["total_cedulas"],
+                        cedula_atual
+                    );
+                } else {
+                    // Linha 15: else:
+                    snapshot(
+                        15,
+                        "Troca de Pilha",
+                        `Fim das notas de R$ ${cedula_atual}`,
+                        `Entra no bloco else porque o saldo restante (R$ ${total}) é menor que R$ ${cedula_atual}. Hora de fechar esta pilha e trocar para a próxima cédula.`,
+                        null,
+                        [],
+                        null,
+                        true
+                    );
+
+                    // Linha 16: if total_cedulas > 0:
+                    const teveCedulas = total_cedulas > 0;
+                    snapshot(
+                        16,
+                        "Filtro de Impressão",
+                        `Verificando total_cedulas`,
+                        teveCedulas
+                            ? `Como total_cedulas vale ${total_cedulas} (> 0), o programa vai imprimir quantas cédulas de R$ ${cedula_atual} foram separadas.`
+                            : `Como total_cedulas vale 0 (nenhuma nota de R$ ${cedula_atual} coube no saldo de R$ ${total}), o programa pula a linha 17 para não exibir "0 cédulas".`,
+                        { text: `${total_cedulas} > 0 → ${teveCedulas ? "True" : "False"}`, isTrue: teveCedulas },
+                        []
+                    );
+
+                    if (teveCedulas) {
+                        // Linha 17: print(...)
+                        const msg = `Total de ${total_cedulas} cédulas de R$${cedula_atual}.`;
+                        terminalLogs.push(msg);
+                        snapshot(
+                            17,
+                            "Saída no Terminal",
+                            `Imprime subtotal de R$ ${cedula_atual}`,
+                            `Exibe no terminal: "${msg}"`,
+                            null,
+                            [],
+                            null,
+                            true
+                        );
+                    } else {
+                        skipped[cedula_atual] = true;
+                    }
+
+                    // Linhas 18 a 23: Seleção da próxima cédula
+                    if (cedula_atual === 50) {
+                        snapshot(
+                            18,
+                            "Seleção de Cédula",
+                            "Troca 50 → 20",
+                            `Verifica se cedula_atual == 50 (Verdadeiro). Vai trocar a pilha para notas de R$ 20.`,
+                            { text: `50 == 50 → True`, isTrue: true },
+                            []
+                        );
+                        cedula_atual = 20;
+                        snapshot(
+                            19,
+                            "Seleção de Cédula",
+                            "Nova pilha: R$ 20",
+                            `Atualiza cedula_atual para 20. A próxima volta passará a testar notas de R$ 20.`,
+                            null,
+                            ["cedula_atual"]
+                        );
+                    } else if (cedula_atual === 20) {
+                        snapshot(
+                            18,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 50",
+                            `Verifica se cedula_atual == 50 (Falso, pois vale 20). Segue para o primeiro elif na linha 20.`,
+                            { text: `20 == 50 → False`, isTrue: false },
+                            []
+                        );
+                        snapshot(
+                            20,
+                            "Seleção de Cédula",
+                            "Troca 20 → 10",
+                            `Verifica elif cedula_atual == 20 (Verdadeiro). Vai trocar a pilha para notas de R$ 10.`,
+                            { text: `20 == 20 → True`, isTrue: true },
+                            []
+                        );
+                        cedula_atual = 10;
+                        snapshot(
+                            21,
+                            "Seleção de Cédula",
+                            "Nova pilha: R$ 10",
+                            `Atualiza cedula_atual para 10. A próxima volta passará a testar notas de R$ 10.`,
+                            null,
+                            ["cedula_atual"]
+                        );
+                    } else if (cedula_atual === 10) {
+                        snapshot(
+                            18,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 50",
+                            `Verifica se cedula_atual == 50 (Falso, pois vale 10). Segue para a linha 20.`,
+                            { text: `10 == 50 → False`, isTrue: false },
+                            []
+                        );
+                        snapshot(
+                            20,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 20",
+                            `Verifica elif cedula_atual == 20 (Falso, pois vale 10). Segue para a linha 22.`,
+                            { text: `10 == 20 → False`, isTrue: false },
+                            []
+                        );
+                        snapshot(
+                            22,
+                            "Seleção de Cédula",
+                            "Troca 10 → 1",
+                            `Verifica elif cedula_atual == 10 (Verdadeiro). Vai trocar a pilha para cédulas de R$ 1.`,
+                            { text: `10 == 10 → True`, isTrue: true },
+                            []
+                        );
+                        cedula_atual = 1;
+                        snapshot(
+                            23,
+                            "Seleção de Cédula",
+                            "Nova pilha: R$ 1",
+                            `Atualiza cedula_atual para 1. A próxima volta passará a descontar de R$ 1 em R$ 1 até zerar o saldo.`,
+                            null,
+                            ["cedula_atual"]
+                        );
+                    } else {
+                        // Quando cedula_atual já é 1
+                        snapshot(
+                            18,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 50",
+                            `Verifica se cedula_atual == 50 (Falso, pois vale 1). Segue para a linha 20.`,
+                            { text: `1 == 50 → False`, isTrue: false },
+                            []
+                        );
+                        snapshot(
+                            20,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 20",
+                            `Verifica elif cedula_atual == 20 (Falso, pois vale 1). Segue para a linha 22.`,
+                            { text: `1 == 20 → False`, isTrue: false },
+                            []
+                        );
+                        snapshot(
+                            22,
+                            "Seleção de Cédula",
+                            "Testa se é R$ 10",
+                            `Verifica elif cedula_atual == 10 (Falso, pois já estamos na menor cédula: R$ 1). Segue para a linha 24.`,
+                            { text: `1 == 10 → False`, isTrue: false },
+                            []
+                        );
+                    }
+
+                    // Linha 24: total_cedulas = 0
+                    total_cedulas = 0;
+                    snapshot(
+                        24,
+                        "Reinício de Contador",
+                        "Zera contador da nova pilha",
+                        `Zera total_cedulas para começar a contagem limpa da próxima cédula (R$ ${cedula_atual}).`,
+                        null,
+                        ["total_cedulas"]
+                    );
+
+                    // Linha 25: if total == 0:
+                    const zerouSaldo = total === 0;
+                    snapshot(
+                        25,
+                        "Condição de Parada",
+                        "O saque já foi pago?",
+                        zerouSaldo
+                            ? `Verifica se total == 0 (Verdadeiro!). Todo o valor do saque foi entregue — entra na linha 26 para executar o break.`
+                            : `Verifica se total == 0 (Falso, ainda faltam R$ ${total}). Como ainda há saldo a pagar, ignora o break e volta ao topo do while True (linha 11).`,
+                        { text: `${total} == 0 → ${zerouSaldo ? "True" : "False"}`, isTrue: zerouSaldo },
+                        []
+                    );
+
+                    if (zerouSaldo) {
+                        // Linha 26: break
+                        snapshot(
+                            26,
+                            "Encerramento",
+                            "break — Fim do programa",
+                            `Executa break! O laço while True é interrompido imediatamente e o saque de R$ ${saque} está concluído com sucesso.`,
+                            null,
+                            [],
+                            null,
+                            true
+                        );
+                        break;
+                    }
+                }
+            }
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. CONTROLADOR DE ESTADO E INTERFACE VISUAL
+        // =========================================================================
+        let steps = [];
+        let currentIndex = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        const DOM = {
+            playPauseBtn: document.getElementById("btn-play-pause"),
+            playPauseIcon: document.getElementById("play-pause-icon"),
+            playPauseLabel: document.getElementById("play-pause-label"),
+            prevBtn: document.getElementById("btn-prev"),
+            nextBtn: document.getElementById("btn-next"),
+            resetBtn: document.getElementById("btn-reset"),
+            speedSelect: document.getElementById("speed-select"),
+            saqueForm: document.getElementById("saque-form"),
+            inputSaque: document.getElementById("input-saque"),
+            stepCounter: document.getElementById("step-counter"),
+            stepProgressBar: document.getElementById("step-progress-bar"),
+            loopBadge: document.getElementById("loop-badge"),
+            breadcrumbContext: document.getElementById("breadcrumb-context"),
+            statusCursorPos: document.getElementById("status-cursor-pos"),
+            headerStatusDot: document.getElementById("header-status-dot"),
+            explainLineNum: document.getElementById("explain-line-num"),
+            explainPhaseTag: document.getElementById("explain-phase-tag"),
+            explainText: document.getElementById("explain-text"),
+            terminalLines: document.getElementById("terminal-lines"),
+            terminalOutput: document.getElementById("terminal-output"),
+            dispensedTray: document.getElementById("dispensed-tray"),
+            totalDelivered: document.getElementById("total-delivered"),
+            atmDispenserStatus: document.getElementById("atm-dispenser-status")
+        };
+
+        function triggerPulse(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.classList.remove("var-changed");
+            void el.offsetWidth; // força reflow para reiniciar animação
+            el.classList.add("var-changed");
+        }
+
+        function renderStep(index) {
+            const step = steps[index];
+            if (!step) return;
+
+            // 1. Atualiza destaque da linha no editor VS Code
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`code-row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const lnum = document.getElementById(`lnum-${l.num}`);
+                const badge = document.getElementById(`cond-badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-debug-line");
+                    arrow.classList.remove("hidden");
+                    lnum.classList.add("text-amber-300", "font-bold");
+                    lnum.classList.remove("text-[#858585]");
+
+                    if (step.condBadge) {
+                        badge.textContent = step.condBadge.text;
+                        badge.classList.remove("hidden", "bg-emerald-500/20", "text-emerald-300", "border-emerald-500/40", "bg-rose-500/20", "text-rose-300", "border-rose-500/40");
+                        if (step.condBadge.isTrue) {
+                            badge.classList.add("bg-emerald-500/20", "text-emerald-300", "border", "border-emerald-500/40");
+                        } else {
+                            badge.classList.add("bg-rose-500/20", "text-rose-300", "border", "border-rose-500/40");
+                        }
+                    } else {
+                        badge.classList.add("hidden");
+                    }
+                } else {
+                    row.classList.remove("active-debug-line");
+                    arrow.classList.add("hidden");
+                    lnum.classList.remove("text-amber-300", "font-bold");
+                    lnum.classList.add("text-[#858585]");
+                    badge.classList.add("hidden");
+                }
+            });
+
+            // 2. Atualiza Breadcrumb, Barra de Status e Controles
+            DOM.breadcrumbContext.textContent = step.context;
+            DOM.statusCursorPos.textContent = `Ln ${step.line}, Col 1`;
+            DOM.stepCounter.textContent = `${index + 1} / ${steps.length}`;
+            DOM.loopBadge.textContent = `Volta ${step.volta}`;
+            const pctSteps = ((index + 1) / steps.length) * 100;
+            DOM.stepProgressBar.style.width = `${pctSteps}%`;
+
+            DOM.prevBtn.disabled = index === 0;
+            DOM.nextBtn.disabled = index === steps.length - 1;
+
+            // 3. Atualiza Card "Na prática agora"
+            DOM.explainLineNum.textContent = step.line;
+            DOM.explainPhaseTag.textContent = step.phase;
+            DOM.explainText.textContent = step.explanation;
+
+            // 4. Atualiza Painel de Variáveis na Memória
+            const { saque, total, cedula_atual, total_cedulas, drawers, skipped, terminalLogs } = step.state;
+
+            document.getElementById("val-var-saque").textContent = saque !== null ? `R$ ${saque}` : "—";
+            document.getElementById("val-var-total").textContent = total !== null ? `R$ ${total}` : "—";
+
+            const pctSaldo = (saque && total !== null) ? Math.max(0, Math.round((total / saque) * 100)) : 100;
+            document.getElementById("pct-var-total").textContent = `${pctSaldo}%`;
+            document.getElementById("bar-var-total").style.width = `${pctSaldo}%`;
+
+            document.getElementById("val-var-cedula").textContent = cedula_atual !== null ? `R$ ${cedula_atual}` : "—";
+            document.getElementById("val-var-cont").textContent = total_cedulas !== null ? `${total_cedulas}` : "—";
+
+            if (step.changedVars.includes("saque")) triggerPulse("card-var-saque");
+            if (step.changedVars.includes("total")) triggerPulse("card-var-total");
+            if (step.changedVars.includes("cedula_atual")) triggerPulse("card-var-cedula");
+            if (step.changedVars.includes("total_cedulas")) triggerPulse("card-var-cont");
+
+            // 5. Atualiza Gavetas do Caixa Eletrônico
+            const denoms = [
+                { val: 50, borderActive: "border-yellow-400", bgActive: "bg-yellow-500/10" },
+                { val: 20, borderActive: "border-amber-500",  bgActive: "bg-amber-500/10" },
+                { val: 10, borderActive: "border-rose-500",   bgActive: "bg-rose-500/10" },
+                { val: 1,  borderActive: "border-emerald-500",bgActive: "bg-emerald-500/10" }
+            ];
+
+            let deliveredSum = 0;
+            denoms.forEach((d) => {
+                const count = drawers[d.val];
+                const subtotal = count * d.val;
+                deliveredSum += subtotal;
+
+                const drawerEl = document.getElementById(`drawer-${d.val}`);
+                const badgeEl = document.getElementById(`badge-drawer-${d.val}`);
+                const countEl = document.getElementById(`count-drawer-${d.val}`);
+                const subEl = document.getElementById(`sub-drawer-${d.val}`);
+                const fillEl = document.getElementById(`fill-drawer-${d.val}`);
+
+                countEl.textContent = `${count}x`;
+                subEl.textContent = `= R$ ${subtotal}`;
+                const fillPct = saque > 0 ? Math.min(100, Math.round((subtotal / saque) * 100)) : 0;
+                fillEl.style.width = `${fillPct}%`;
+
+                drawerEl.classList.remove("border-yellow-400", "bg-yellow-500/10", "border-amber-500", "bg-amber-500/10", "border-rose-500", "bg-rose-500/10", "border-emerald-500", "bg-emerald-500/10", "border-[#34343d]", "bg-[#18181c]");
+
+                if (cedula_atual === d.val && step.line !== 26) {
+                    drawerEl.classList.add(d.borderActive, d.bgActive);
+                    badgeEl.textContent = "Ativa";
+                    badgeEl.className = "text-[10px] font-bold text-amber-300";
+                } else {
+                    drawerEl.classList.add("border-[#34343d]", "bg-[#18181c]");
+                    if (skipped[d.val] && count === 0) {
+                        badgeEl.textContent = "Pulada (0x)";
+                        badgeEl.className = "text-[10px] font-semibold text-zinc-500";
+                    } else if (count > 0) {
+                        badgeEl.textContent = "Concluída";
+                        badgeEl.className = "text-[10px] font-semibold text-emerald-400";
+                    } else {
+                        badgeEl.textContent = "Em espera";
+                        badgeEl.className = "text-[10px] font-semibold text-zinc-500";
+                    }
+                }
+            });
+
+            DOM.totalDelivered.textContent = `R$ ${deliveredSum}`;
+
+            if (step.justDispensed) {
+                DOM.atmDispenserStatus.textContent = `Dispensando 1 cédula de R$ ${step.justDispensed}...`;
+            } else if (step.line === 26) {
+                DOM.atmDispenserStatus.textContent = `Saque de R$ ${saque} concluído!`;
+            } else if (cedula_atual !== null) {
+                DOM.atmDispenserStatus.textContent = `Gaveta ativa: R$ ${cedula_atual}`;
+            }
+
+            // Bandeja de cédulas visual
+            if (deliveredSum === 0) {
+                DOM.dispensedTray.innerHTML = `<span class="text-[11px] text-[#71717a]">Bandeja de contagem vazia</span>`;
+            } else {
+                const pills = [];
+                const pillStyles = {
+                    50: "bg-yellow-500/20 text-yellow-200 border-yellow-500/50",
+                    20: "bg-amber-600/20 text-amber-200 border-amber-500/50",
+                    10: "bg-rose-500/20 text-rose-200 border-rose-500/50",
+                    1:  "bg-emerald-500/20 text-emerald-200 border-emerald-500/50"
+                };
+
+                [50, 20, 10, 1].forEach((v) => {
+                    if (drawers[v] > 0) {
+                        const isJustAdded = step.justDispensed === v;
+                        pills.push(`
+                            <span class="px-2 py-0.5 rounded border text-[11px] font-mono-code font-semibold shrink-0 ${pillStyles[v]} ${isJustAdded ? "bill-dispense-anim" : ""}">
+                                ${drawers[v]}x R$${v}
+                            </span>
+                        `);
+                    }
+                });
+                DOM.dispensedTray.innerHTML = pills.join("");
+            }
+
+            // 6. Atualiza Terminal Integrado VS Code
+            const isFinished = index === steps.length - 1;
+            DOM.terminalLines.innerHTML = terminalLogs.map((line, i) => {
+                const isFirst = i === 0;
+                return `<div class="${isFirst ? "text-white font-semibold" : "text-[#4ec9b0]"}">${escapeHtml(line)}</div>`;
+            }).join("") + (isFinished
+                ? `<div class="mt-1 text-[#6a9955]">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="terminal-cursor"></span></div>`
+                : `<div class="mt-0.5"><span class="terminal-cursor"></span></div>`
+            );
+            DOM.terminalOutput.scrollTop = DOM.terminalOutput.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER E EVENTOS DO USUÁRIO
+        // =========================================================================
+        function stopPlayback() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            DOM.playPauseIcon.textContent = "▶";
+            DOM.playPauseLabel.textContent = "Continuar";
+            DOM.headerStatusDot.classList.remove("animate-pulse", "bg-amber-400");
+            DOM.headerStatusDot.classList.add("bg-zinc-500");
+        }
+
+        function startPlayback() {
+            if (currentIndex >= steps.length - 1) {
+                currentIndex = 0;
+                renderStep(currentIndex);
+            }
+            isPlaying = true;
+            DOM.playPauseIcon.textContent = "⏸";
+            DOM.playPauseLabel.textContent = "Pausar";
+            DOM.headerStatusDot.classList.remove("bg-zinc-500");
+            DOM.headerStatusDot.classList.add("animate-pulse", "bg-amber-400");
+            scheduleNextTick();
+        }
+
+        function scheduleNextTick() {
+            if (!isPlaying) return;
+            if (currentIndex >= steps.length - 1) {
+                stopPlayback();
+                return;
+            }
+
+            const speedMode = DOM.speedSelect.value;
+            let delay = parseInt(speedMode, 10);
+
+            if (speedMode === "jump") {
+                // Avança rapidamente nas repetições internas e faz pausa didática nas trocas de nota
+                const nextStep = steps[currentIndex + 1];
+                delay = (nextStep && nextStep.isKeyTransition) ? 900 : 45;
+            }
+
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIndex < steps.length - 1) {
+                    currentIndex += 1;
+                    renderStep(currentIndex);
+                    scheduleNextTick();
+                } else {
+                    stopPlayback();
+                }
+            }, delay);
+        }
+
+        function initSimulation(valorSaque) {
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            steps = generateExecutionSteps(valorSaque);
+            currentIndex = 0;
+            renderStep(0);
+            startPlayback();
+        }
+
+        // Eventos dos botões
+        DOM.playPauseBtn.addEventListener("click", () => {
+            if (isPlaying) {
+                stopPlayback();
+            } else {
+                startPlayback();
+            }
+        });
+
+        DOM.prevBtn.addEventListener("click", () => {
+            stopPlayback();
+            if (currentIndex > 0) {
+                currentIndex -= 1;
+                renderStep(currentIndex);
+            }
+        });
+
+        DOM.nextBtn.addEventListener("click", () => {
+            stopPlayback();
+            if (currentIndex < steps.length - 1) {
+                currentIndex += 1;
+                renderStep(currentIndex);
+            }
+        });
+
+        DOM.resetBtn.addEventListener("click", () => {
+            const val = parseInt(DOM.inputSaque.value, 10) || 999;
+            initSimulation(val);
+        });
+
+        DOM.speedSelect.addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                scheduleNextTick();
+            }
+        });
+
+        DOM.saqueForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            let val = parseInt(DOM.inputSaque.value, 10);
+            if (isNaN(val) || val < 1) {
+                val = 999;
+                DOM.inputSaque.value = "999";
+            } else if (val > 9999) {
+                val = 9999;
+                DOM.inputSaque.value = "9999";
+            }
+            initSimulation(val);
+        });
+
+        // Atalhos de teclado (Espaço = Play/Pause, Setas = Passo anterior/próximo)
+        window.addEventListener("keydown", (e) => {
+            if (document.activeElement === DOM.inputSaque) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                DOM.playPauseBtn.click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                DOM.nextBtn.click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                DOM.prevBtn.click();
+            }
+        });
+
+        // Inicialização ao carregar a página
+        window.onload = function () {
+            renderEditorLines();
+            initSimulation(999);
+        };
+    </script>
+</body>
+</html>
