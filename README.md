@@ -14,7 +14,7 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
 ## Progresso no Curso
 
 - [x] **Mundo 1:** Fundamentos (ex001 ao ex035)
-- [ ] **Mundo 2:** Estruturas de Controle *(em andamento - ex036+)*
+- [x] **Mundo 2:** Estruturas de Controle (ex036 ao ex071)
 - [ ] **Mundo 3:** Estruturas Compostas
 - [ ] **Mundo 4:** Programação Orientada a Objetos 
 
