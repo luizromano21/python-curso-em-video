@@ -39,3 +39,7 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
    python mundo-1/ex001.py
    ```
    *(Observação: o `ex021.py` utiliza a biblioteca `pygame` para reprodução de áudio. Para executá-lo, instale a dependência com `pip install pygame` e rode o script de dentro da pasta `mundo-1/` para que o arquivo `ex021.mp3` seja localizado).*
+
+   ## Demonstração Interativa
+
+- [Simulador Visual — Caixa Eletrônico (`ex071.py`)](https://luizromano21.github.io/python-curso-em-video/mundo-2/simulador_ex071.html)
