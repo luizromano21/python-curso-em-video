@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interativo — ex068.py (Jogo do Par ou Ímpar)</title>
+    <style>
+        :root {
+            --bg-app: #141414;
+            --bg-editor: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-tab-inactive: #2d2d2d;
+            --bg-panel: #18181b;
+            --bg-card: #222227;
+            --bg-card-inner: #18181c;
+            --border-subtle: #32323a;
+            --border-vscode: #333333;
+            --ruler-color: #6e40c9;
+            --status-blue: #007acc;
+            --text-main: #cccccc;
+            --text-muted: #8b8b8b;
+            --text-bright: #ffffff;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-blue: #38bdf8;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        @media (min-width: 1025px) {
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR DE CONTROLES
+           ========================================================= */
+        .top-bar {
+            background-color: #202024;
+            border-bottom: 1px solid #2e2e34;
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .vscode-logo {
+            width: 19px;
+            height: 19px;
+            color: #3794ff;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            animation: pulseDot 1.3s infinite;
+        }
+
+        .dot-paused {
+            background: #71717a;
+            animation: none;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .controls-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-box {
+            background: #161619;
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #e4e4e7;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #35353b;
+            border-color: #52525b;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-mode.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-mode-free.active {
+            background: rgba(52, 211, 153, 0.2);
+            border-color: #34d399;
+            color: #6ee7b7;
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #fbbf24;
+            border-color: #fde68a;
+        }
+
+        select.select-dark {
+            background: #27272a;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 4px 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select.select-dark:focus {
+            border-color: #fbbf24;
+        }
+
+        /* =========================================================
+           LAYOUT PRINCIPAL (SPLIT SCREEN 50% / 50%)
+           ========================================================= */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           PAINEL ESQUERDO — EDITOR VS CODE DARK+
+           ========================================================= */
+        .editor-pane {
+            background-color: var(--bg-editor);
+            border-right: 1px solid var(--border-vscode);
+            display: flex;
+            flex-direction: column;
+            min-height: 460px;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            height: 34px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #1e1e1e;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            height: 100%;
+            padding: 0 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #969696;
+            background: var(--bg-tab-inactive);
+            border-right: 1px solid #252526;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: var(--bg-editor);
+            color: #ffffff;
+            border-top: 2px solid var(--status-blue);
+        }
+
+        .py-icon {
+            color: #519aba;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .breadcrumb-bar {
+            height: 24px;
+            background: var(--bg-editor);
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .breadcrumb-ctx {
+            color: var(--accent-amber);
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-bar {
+            width: 42px;
+            background: var(--bg-activity);
+            border-right: 1px solid #252526;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            gap: 18px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .activity-icon.active {
+            color: #ffffff;
+        }
+
+        .activity-debug {
+            padding: 6px;
+            border-radius: 6px;
+            background: #252526;
+            color: var(--accent-amber);
+            display: flex;
+        }
+
+        .code-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            padding: 8px 0;
+            font-size: 12px;
+            line-height: 1.52;
+        }
+
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.2rem + 88ch);
+            width: 1px;
+            background-color: var(--ruler-color);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .code-lines-wrapper {
+            min-width: 720px;
+        }
+
+        .code-row {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            transition: background-color 0.14s ease;
+        }
+
+        .code-row.active-line {
+            background-color: rgba(255, 204, 0, 0.16);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        .gutter-arrow {
+            width: 16px;
+            color: var(--accent-amber);
+            font-size: 10.5px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .gutter-num {
+            width: 25px;
+            text-align: right;
+            padding-right: 11px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .code-row.active-line .gutter-num {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .code-text {
+            white-space: pre;
+            color: #d4d4d4;
+        }
+
+        /* Syntax Highlighting VS Code Dark+ */
+        .tok-comment { color: #6a9955; }
+        .tok-kw { color: #c586c0; }
+        .tok-fn { color: #dcdcaa; }
+        .tok-str { color: #ce9178; }
+        .tok-num { color: #b5cea8; }
+        .tok-builtin { color: #569cd6; }
+
+        .inline-badge {
+            margin-left: 12px;
+            padding: 0px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .badge-true {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+
+        .badge-false {
+            background: rgba(248, 113, 113, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.45);
+        }
+
+        /* =========================================================
+           PAINEL DIREITO — ARENA DE JOGO + MEMÓRIA + TERMINAL
+           ========================================================= */
+        .runtime-pane {
+            background-color: var(--bg-panel);
+            padding: 10px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        .progress-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 6px 11px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 6px;
+            background: #2e2e36;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 9px 12px;
+            flex-shrink: 0;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .round-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: #fde047;
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+
+        .explain-text {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #f4f4f5;
+        }
+
+        /* =========================================================
+           PAINEL DE JOGADA INTERATIVA (CONTROLES DO USUÁRIO)
+           ========================================================= */
+        .play-controls-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            background: #17171c;
+            border: 1px solid #2e2e38;
+            border-radius: 9px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+
+        .num-selector-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .num-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid #3f3f46;
+            background: #24242b;
+            color: #e4e4e7;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .num-btn:hover {
+            border-color: #71717a;
+            background: #32323b;
+        }
+
+        .num-btn.selected {
+            background: #38bdf8;
+            border-color: #7dd3fc;
+            color: #09090b;
+            transform: scale(1.06);
+        }
+
+        .choice-action-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .choice-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .choice-btn {
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid #3f3f46;
+            background: #24242b;
+            color: #e4e4e7;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .choice-btn.sel-p {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .choice-btn.sel-i {
+            background: rgba(192, 132, 252, 0.22);
+            border-color: #c084fc;
+            color: #e9d5ff;
+        }
+
+        .choice-btn.sel-x {
+            background: rgba(248, 113, 113, 0.22);
+            border-color: #f87171;
+            color: #fca5a5;
+        }
+
+        .btn-jogar {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: 1px solid #34d399;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+            transition: all 0.15s ease;
+        }
+
+        .btn-jogar:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-jogar:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* =========================================================
+           PLACAR DE VITÓRIAS & RINGUE JOGADOR VS COMPUTADOR
+           ========================================================= */
+        .streak-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #15151a;
+            border: 1px solid #2e2e38;
+            border-radius: 8px;
+            padding: 5px 10px;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+
+        .streak-stars {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+        }
+
+        .star-slot {
+            opacity: 0.25;
+            filter: grayscale(1);
+            transition: all 0.25s ease;
+        }
+
+        .star-slot.lit {
+            opacity: 1;
+            filter: none;
+            transform: scale(1.15);
+        }
+
+        .arena-ring {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 8px;
+            background: radial-gradient(circle at center, #23232c 0%, #16161b 100%);
+            border: 1px solid #30303a;
+            border-radius: 10px;
+            padding: 9px 10px;
+        }
+
+        .fighter-card {
+            background: #1b1b22;
+            border: 1px solid #32323e;
+            border-radius: 9px;
+            padding: 7px 8px;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+
+        .fighter-card.winner-glow {
+            border-color: #34d399;
+            box-shadow: 0 0 14px rgba(52, 211, 153, 0.22);
+        }
+
+        .fighter-card.loser-glow {
+            border-color: #f87171;
+            box-shadow: 0 0 14px rgba(248, 113, 113, 0.22);
+        }
+
+        .fighter-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            text-transform: uppercase;
+        }
+
+        .fighter-num {
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.2;
+            margin: 2px 0;
+        }
+
+        .fighter-choice-pill {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #272730;
+            color: #d4d4d8;
+        }
+
+        .pill-par {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+
+        .pill-impar {
+            background: rgba(192, 132, 252, 0.2);
+            color: #e9d5ff;
+            border: 1px solid rgba(192, 132, 252, 0.45);
+        }
+
+        .pill-inv {
+            background: rgba(248, 113, 113, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.45);
+        }
+
+        .arena-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 118px;
+        }
+
+        .math-pill {
+            background: #121216;
+            border: 1px solid #383844;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #fbbf24;
+            text-align: center;
+        }
+
+        .mod-badge {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+
+        .mod-par {
+            background: rgba(56, 189, 248, 0.22);
+            color: #7dd3fc;
+            border: 1px solid #38bdf8;
+        }
+
+        .mod-impar {
+            background: rgba(192, 132, 252, 0.22);
+            color: #e9d5ff;
+            border: 1px solid #c084fc;
+        }
+
+        .mod-wait {
+            background: #27272a;
+            color: #71717a;
+            border: 1px solid #3f3f46;
+        }
+
+        .arena-banner {
+            margin-top: 7px;
+            border-radius: 8px;
+            padding: 6px 10px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            background: #17171c;
+            border: 1px solid #2e2e38;
+            color: #a1a1aa;
+            transition: all 0.2s ease;
+        }
+
+        .banner-win {
+            background: rgba(52, 211, 153, 0.18);
+            border-color: #34d399;
+            color: #6ee7b7;
+        }
+
+        .banner-lose {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: #f87171;
+            color: #fca5a5;
+        }
+
+        .banner-warn {
+            background: rgba(251, 191, 36, 0.18);
+            border-color: #fbbf24;
+            color: #fde047;
+        }
+
+        /* =========================================================
+           GRADE DAS 5 VARIÁVEIS NA MEMÓRIA
+           ========================================================= */
+        .vars-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        @media (max-width: 640px) {
+            .vars-grid-5 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .var-box {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 7px;
+            padding: 5px 8px;
+            transition: all 0.25s ease;
+        }
+
+        @keyframes pulseCard {
+            0% { transform: scale(1); border-color: #fbbf24; box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+            50% { transform: scale(1.04); border-color: #fde047; box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse-change {
+            animation: pulseCard 0.42s ease-out;
+        }
+
+        .var-name {
+            font-size: 10.5px;
+            color: #9cdcfe;
+        }
+
+        .var-val {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 1px;
+        }
+
+        /* =========================================================
+           TERMINAL INTEGRADO VS CODE
+           ========================================================= */
+        .terminal-card {
+            background: #181818;
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 105px;
+        }
+
+        .terminal-header {
+            height: 25px;
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid #333333;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10.5px;
+            flex-shrink: 0;
+        }
+
+        .terminal-tabs {
+            display: flex;
+            gap: 14px;
+            color: #888888;
+        }
+
+        .terminal-tabs span.active {
+            color: #ffffff;
+            font-weight: 700;
+            border-bottom: 1px solid var(--status-blue);
+            padding: 3px 0;
+        }
+
+        .terminal-body {
+            padding: 8px 11px;
+            font-size: 11.5px;
+            line-height: 1.48;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .term-prompt {
+            color: #6a9955;
+            margin-bottom: 3px;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 13px;
+            background: #cccccc;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* =========================================================
+           BARRA DE STATUS INFERIOR VS CODE
+           ========================================================= */
+        .status-bar {
+            height: 24px;
+            background-color: var(--status-blue);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         1. BARRA SUPERIOR DE CONTROLES
+         ===================================================================== -->
+    <header class="top-bar">
+        <div class="title-group">
+            <svg class="vscode-logo" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+            </svg>
+            <div class="app-title">
+                <span>Simulador Interativo — ex068.py (Jogo do Par ou Ímpar)</span>
+                <span class="badge-live">
+                    <span class="dot-pulse" id="status-dot"></span>
+                    <span id="status-badge-text">AO VIVO</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="controls-cluster">
+            <!-- Modos / Cenários -->
+            <div class="control-box">
+                <button type="button" id="btn-mode-demo" class="btn btn-mode active">Demo Automática (3 Rodadas)</button>
+                <button type="button" id="btn-mode-invalid" class="btn btn-mode">Testar Entrada Inválida</button>
+                <button type="button" id="btn-mode-free" class="btn btn-mode-free">🎮 Modo Jogo Livre</button>
+            </div>
+
+            <!-- Controles de Reprodução -->
+            <div class="control-box">
+                <button type="button" id="btn-prev" class="btn" title="Seta Esquerda (←)">◀ Anterior</button>
+                <button type="button" id="btn-play-pause" class="btn btn-primary" title="Espaço">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pausar</span>
+                </button>
+                <button type="button" id="btn-next" class="btn" title="Seta Direita (→)">Próxima ▶</button>
+                <select id="speed-select" class="select-dark" title="Velocidade da animação">
+                    <option value="1250">Lento</option>
+                    <option value="650" selected>Normal</option>
+                    <option value="240">Rápido</option>
+                    <option value="0">Instantâneo até resultado</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. ÁREA PRINCIPAL SPLIT-SCREEN
+         ===================================================================== -->
+    <main class="main-grid">
+
+        <!-- PAINEL ESQUERDO — EDITOR VS CODE DARK+ (35 LINHAS EXATAS) -->
+        <section class="editor-pane">
+            <div class="editor-tabs">
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex066.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex067.py</span>
+                </div>
+                <div class="tab active">
+                    <span class="py-icon">PY</span>
+                    <span>ex068.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex069.py</span>
+                </div>
+            </div>
+
+            <div class="breadcrumb-bar">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="py-icon">PY</span>
+                <span style="color:#cccccc;">ex068.py</span>
+                <span>›</span>
+                <span class="breadcrumb-ctx mono" id="breadcrumb-context">Inicialização</span>
+            </div>
+
+            <div class="editor-body">
+                <!-- Activity Bar lateral -->
+                <div class="activity-bar">
+                    <svg class="activity-icon active" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                        <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                    </svg>
+                    <div class="activity-debug">
+                        <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código Python exato (35 linhas) -->
+                <div class="code-scroll mono" id="code-scroll">
+                    <div class="ruler-88" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div class="code-lines-wrapper" id="code-lines"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DIREITO — ARENA INTERATIVA + MEMÓRIA + TERMINAL -->
+        <section class="runtime-pane">
+
+            <!-- Barra de Progresso -->
+            <div class="progress-strip">
+                <span>Passo <strong id="step-counter" class="mono" style="color:#fff;">1 / 1</strong></span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span class="mono" style="color:#a1a1aa; font-size:10.5px;">Espaço: Play/Pause | ← →: Passo</span>
+            </div>
+
+            <!-- 1. Cartão de Explicação da Linha Atual -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" style="color:#fbbf24;">
+                        ● O que esta linha faz agora (Linha <span id="explain-line">8</span>)
+                    </span>
+                    <span class="round-tag" id="round-tag">Rodada 1</span>
+                </div>
+                <p class="explain-text" id="explain-text">Carregando simulação...</p>
+            </div>
+
+            <!-- 2. Arena de Confronto Interativa -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Arena de Confronto — Par ou Ímpar</span>
+                    <span id="game-status-label" style="font-size:10.5px; font-weight:700; color:#38bdf8;">Escolha sua jogada abaixo</span>
+                </div>
+
+                <!-- Painel de Jogada do Usuário -->
+                <div class="play-controls-grid">
+                    <div class="num-selector-row">
+                        <span style="font-size:10.5px; font-weight:700; color:#a1a1aa; margin-right:3px;">Seu Nº:</span>
+                        <div id="num-buttons-container" style="display:flex; gap:3px; flex-wrap:wrap;"></div>
+                    </div>
+
+                    <div class="choice-action-row">
+                        <div class="choice-group">
+                            <span style="font-size:10.5px; font-weight:700; color:#a1a1aa;">Opção:</span>
+                            <button type="button" class="choice-btn sel-p" data-choice="P">PAR [P]</button>
+                            <button type="button" class="choice-btn" data-choice="I">ÍMPAR [I]</button>
+                            <button type="button" class="choice-btn" data-choice="X" title="Simula digitação inválida antes de corrigir">Inválida [X]</button>
+                        </div>
+
+                        <div class="choice-group">
+                            <select id="cpu-select" class="select-dark" title="Escolha do computador">
+                                <option value="random" selected>PC: Aleatório (0-10)</option>
+                                <option value="0">PC: Fixo 0</option>
+                                <option value="1">PC: Fixo 1</option>
+                                <option value="2">PC: Fixo 2</option>
+                                <option value="3">PC: Fixo 3</option>
+                                <option value="4">PC: Fixo 4</option>
+                                <option value="5">PC: Fixo 5</option>
+                                <option value="6">PC: Fixo 6</option>
+                                <option value="7">PC: Fixo 7</option>
+                                <option value="8">PC: Fixo 8</option>
+                                <option value="9">PC: Fixo 9</option>
+                                <option value="10">PC: Fixo 10</option>
+                            </select>
+                            <button type="button" id="btn-jogar-rodada" class="btn-jogar">▶ Jogar Rodada</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placar de Vitórias Consecutivas (cont) -->
+                <div class="streak-bar">
+                    <span style="font-size:11px; font-weight:700; color:#e4e4e7;">
+                        🏆 Vitórias Consecutivas (<code class="mono" style="color:#fbbf24;">cont</code>):
+                        <strong id="streak-count-text" class="mono" style="color:#34d399; font-size:13px;">0</strong>
+                    </span>
+                    <div class="streak-stars" id="streak-stars">
+                        <span class="star-slot">🏆</span>
+                        <span class="star-slot">🏆</span>
+                        <span class="star-slot">🏆</span>
+                        <span class="star-slot">🏆</span>
+                        <span class="star-slot">🏆</span>
+                    </div>
+                </div>
+
+                <!-- Ringue Visual JOGADOR vs COMPUTADOR -->
+                <div class="arena-ring">
+                    <!-- Lado Jogador -->
+                    <div class="fighter-card" id="card-jogador">
+                        <div class="fighter-label">🧑 Jogador</div>
+                        <div class="fighter-num mono" id="arena-user-num">?</div>
+                        <span class="fighter-choice-pill" id="arena-user-choice">Aguardando</span>
+                    </div>
+
+                    <!-- Centro: Soma + Módulo % 2 -->
+                    <div class="arena-center">
+                        <div class="math-pill mono" id="arena-math">? + ? = ?</div>
+                        <span class="mod-badge mod-wait mono" id="arena-mod">soma % 2</span>
+                    </div>
+
+                    <!-- Lado Computador -->
+                    <div class="fighter-card" id="card-computador">
+                        <div class="fighter-label">🤖 Computador</div>
+                        <div class="fighter-num mono" id="arena-cpu-num">?</div>
+                        <span class="fighter-choice-pill" id="arena-cpu-choice">randint(0, 10)</span>
+                    </div>
+                </div>
+
+                <!-- Banner de Resultado da Rodada -->
+                <div class="arena-banner mono" id="arena-banner">
+                    Aguardando início da rodada...
+                </div>
+            </div>
+
+            <!-- 3. Variáveis na Memória -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Variáveis na Memória (RAM)</span>
+                    <span style="font-size:10px; color:#71717a;">Atualização ao vivo por linha</span>
+                </div>
+                <div class="vars-grid-5">
+                    <div class="var-box" id="vbox-cont">
+                        <div class="var-name mono">cont</div>
+                        <div class="var-val mono" id="vval-cont" style="color:#34d399;">—</div>
+                    </div>
+                    <div class="var-box" id="vbox-usuario">
+                        <div class="var-name mono">usuario</div>
+                        <div class="var-val mono" id="vval-usuario" style="color:#38bdf8;">—</div>
+                    </div>
+                    <div class="var-box" id="vbox-escolha">
+                        <div class="var-name mono">escolha</div>
+                        <div class="var-val mono" id="vval-escolha" style="color:#fbbf24;">—</div>
+                    </div>
+                    <div class="var-box" id="vbox-computador">
+                        <div class="var-name mono">computador</div>
+                        <div class="var-val mono" id="vval-computador" style="color:#c084fc;">—</div>
+                    </div>
+                    <div class="var-box" id="vbox-soma">
+                        <div class="var-name mono">soma</div>
+                        <div class="var-val mono" id="vval-soma" style="color:#f472b6;">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Terminal Integrado VS Code -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-tabs">
+                        <span>PROBLEMAS</span>
+                        <span>SAÍDA</span>
+                        <span class="active">TERMINAL</span>
+                    </div>
+                    <span class="mono" style="color:#888888; font-size:10px;">Python 3.15 — powershell</span>
+                </div>
+                <div class="terminal-body mono" id="terminal-body">
+                    <div class="term-prompt">PS C:\Users\luizr\...\mundo-2&gt; python ex068.py</div>
+                    <div id="terminal-lines"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         3. BARRA DE STATUS INFERIOR VS CODE
+         ===================================================================== -->
+    <footer class="status-bar">
+        <div class="status-group">
+            <span style="font-weight:600;">⎇ main*</span>
+            <span>⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="status-group">
+            <span id="status-cursor">Ln 8, Col 1</span>
+            <span>Espaços: 4</span>
+            <span>UTF-8</span>
+            <span>{} Python</span>
+            <span style="font-weight:600;">Python 3.15</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-2/ex068.py (35 LINHAS)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Faça um programa que jogue par ou ímpar com o computador. O jogo só será interrompido", type: "comment" },
+            { num: 2,  text: "# quando o jogador perder,", type: "comment" },
+            { num: 3,  text: "# mostrando o total de vitórias consecutivas que ele conquistou no final do jogo.", type: "comment" },
+            { num: 4,  text: "", type: "blank" },
+            { num: 5,  text: "from random import randint", type: "code" },
+            { num: 6,  text: "", type: "blank" },
+            { num: 7,  text: "", type: "blank" },
+            { num: 8,  text: "cont = 0", type: "code" },
+            { num: 9,  text: "while True:", type: "code" },
+            { num: 10, text: "    usuario = int(input('Digite um número: '))", type: "code" },
+            { num: 11, text: "    escolha = input('Par ou Ímpar [P/I]: ').strip().upper()", type: "code" },
+            { num: 12, text: "    while escolha not in ('P', 'I'):", type: "code" },
+            { num: 13, text: "        escolha = input('Opção inválida! Par ou Ímpar [P/I]: ').strip().upper()", type: "code" },
+            { num: 14, text: "", type: "blank" },
+            { num: 15, text: "    computador = randint(0, 10)", type: "code" },
+            { num: 16, text: "    soma = usuario + computador", type: "code" },
+            { num: 17, text: "    print(f'Você escolheu {usuario} e o computador escolheu {computador}. Deu {soma}.')", type: "code" },
+            { num: 18, text: "", type: "blank" },
+            { num: 19, text: "    if escolha == 'P':", type: "code" },
+            { num: 20, text: "        if soma % 2 == 0:", type: "code" },
+            { num: 21, text: "            print('PAR! VOCÊ GANHOU!')", type: "code" },
+            { num: 22, text: "            cont += 1", type: "code" },
+            { num: 23, text: "        else:", type: "code" },
+            { num: 24, text: "            print('ÍMPAR! O COMPUTADOR GANHOU!')", type: "code" },
+            { num: 25, text: "            break", type: "code" },
+            { num: 26, text: "    elif escolha == 'I':", type: "code" },
+            { num: 27, text: "        if soma % 2 != 0:", type: "code" },
+            { num: 28, text: "            print('ÍMPAR! VOCÊ GANHOU!')", type: "code" },
+            { num: 29, text: "            cont += 1", type: "code" },
+            { num: 30, text: "        else:", type: "code" },
+            { num: 31, text: "            print('PAR! O COMPUTADOR GANHOU!')", type: "code" },
+            { num: 32, text: "            break", type: "code" },
+            { num: 33, text: "", type: "blank" },
+            { num: 34, text: "print(f'Você ganhou {cont} vezes consecutivas.')", type: "code" },
+            { num: 35, text: "", type: "blank" }
+        ];
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightLine(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="tok-comment">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            let html = escapeHtml(lineObj.text);
+
+            // Strings simples e f-strings
+            html = html.replace(/(f?'[^']*')/g, (match) => {
+                if (match.startsWith("f'")) {
+                    const inner = match.slice(2, -1).replace(/(\{[^}]+\})/g, '<span class="tok-builtin">$1</span>');
+                    return `<span class="tok-builtin">f</span><span class="tok-str">'${inner}'</span>`;
+                }
+                return `<span class="tok-str">${match}</span>`;
+            });
+
+            // Palavras-chave
+            html = html.replace(/\b(from|import|while|not|in|if|elif|else|break)\b/g, '<span class="tok-kw">$1</span>');
+
+            // Booleanos
+            html = html.replace(/\b(True|False)\b/g, '<span class="tok-builtin">$1</span>');
+
+            // Funções built-in e métodos
+            html = html.replace(/\b(int|input|print|randint|strip|upper)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+
+            // Números fora de tags HTML
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="tok-num">$1</span>');
+
+            return html;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div class="code-row" id="row-${line.num}">
+                    <span class="gutter-arrow" id="arrow-${line.num}"></span>
+                    <span class="gutter-num">${line.num}</span>
+                    <span class="code-text">${highlightLine(line)}</span>
+                    <span class="inline-badge" id="badge-${line.num}" style="display:none;"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. MOTOR DE EXECUÇÃO PASSO A PASSO (MÚLTIPLAS RODADAS + MODO LIVRE)
+        // =========================================================================
+        /**
+         * Cada rodada em `roundsPlan` tem:
+         * { usuario: number, escolhaInicial: 'P'|'I'|'X', escolhaCorrigida?: 'P'|'I', computador: number }
+         */
+        function buildExecutionSteps(roundsPlan, isFreePlay = false) {
+            const steps = [];
+            const logs = [];
+
+            let cont = null;
+            let usuario = null;
+            let escolha = null;
+            let computador = null;
+            let soma = null;
+
+            let arenaUserNum = "?";
+            let arenaUserChoice = "Aguardando";
+            let arenaUserPillClass = "";
+            let arenaCpuNum = "?";
+            let arenaCpuChoice = "randint(0, 10)";
+            let arenaMath = "? + ? = ?";
+            let arenaModText = "soma % 2";
+            let arenaModClass = "mod-wait";
+            let arenaBannerText = "Aguardando início da rodada...";
+            let arenaBannerClass = "";
+            let userGlow = "";
+            let cpuGlow = "";
+            let gameOver = false;
+
+            const snap = (line, roundNum, context, explanation, condBadge = null, changed = [], isRoundEnd = false) => {
+                steps.push({
+                    line,
+                    roundNum,
+                    context,
+                    explanation,
+                    condBadge,
+                    changed,
+                    isRoundEnd,
+                    state: {
+                        cont,
+                        usuario,
+                        escolha,
+                        computador,
+                        soma,
+                        arenaUserNum,
+                        arenaUserChoice,
+                        arenaUserPillClass,
+                        arenaCpuNum,
+                        arenaCpuChoice,
+                        arenaMath,
+                        arenaModText,
+                        arenaModClass,
+                        arenaBannerText,
+                        arenaBannerClass,
+                        userGlow,
+                        cpuGlow,
+                        gameOver,
+                        isFreePlay,
+                        logs: [...logs]
+                    }
+                });
+            };
+
+            // Linha 5: from random import randint
+            snap(5, 1, "Importação", "Importa a função randint do módulo random para que o computador sorteie um número inteiro entre 0 e 10.");
+
+            // Linha 8: cont = 0
+            cont = 0;
+            snap(8, 1, "cont = 0", "Inicializa o contador de vitórias consecutivas em cont = 0 antes de entrar no laço infinito.", null, ["cont"]);
+
+            for (let rIdx = 0; rIdx < roundsPlan.length; rIdx++) {
+                const round = roundsPlan[rIdx];
+                const roundNum = rIdx + 1;
+
+                // Reset visual da arena no início da nova rodada
+                usuario = null;
+                escolha = null;
+                computador = null;
+                soma = null;
+                arenaUserNum = "?";
+                arenaUserChoice = "Aguardando";
+                arenaUserPillClass = "";
+                arenaCpuNum = "?";
+                arenaCpuChoice = "randint(0, 10)";
+                arenaMath = "? + ? = ?";
+                arenaModText = "soma % 2";
+                arenaModClass = "mod-wait";
+                arenaBannerText = `Rodada ${roundNum} em andamento...`;
+                arenaBannerClass = "";
+                userGlow = "";
+                cpuGlow = "";
+
+                // Linha 9: while True:
+                snap(
+                    9,
+                    roundNum,
+                    `Rodada ${roundNum} — while True`,
+                    `Inicia a Rodada ${roundNum} avaliando while True (sempre True). O jogo continuará até o jogador perder e acionar o break.`,
+                    { text: "True", isTrue: true }
+                );
+
+                // Linha 10: usuario = int(input('Digite um número: '))
+                usuario = round.usuario;
+                arenaUserNum = String(usuario);
+                logs.push(`Digite um número: ${usuario}`);
+                snap(
+                    10,
+                    roundNum,
+                    `usuario = ${usuario}`,
+                    `Lê o número jogado pelo usuário (${usuario}) e converte para inteiro na variável usuario.`,
+                    null,
+                    ["usuario"]
+                );
+
+                // Linha 11: escolha = input('Par ou Ímpar [P/I]: ').strip().upper()
+                escolha = round.escolhaInicial;
+                if (escolha === "P") {
+                    arenaUserChoice = "PAR [P]";
+                    arenaUserPillClass = "pill-par";
+                } else if (escolha === "I") {
+                    arenaUserChoice = "ÍMPAR [I]";
+                    arenaUserPillClass = "pill-impar";
+                } else {
+                    arenaUserChoice = `INVÁLIDA ['${escolha}']`;
+                    arenaUserPillClass = "pill-inv";
+                }
+                logs.push(`Par ou Ímpar [P/I]: ${escolha}`);
+                snap(
+                    11,
+                    roundNum,
+                    `escolha = '${escolha}'`,
+                    `Lê a opção do jogador, remove espaços (.strip()) e transforma em maiúscula (.upper()), resultando em '${escolha}'.`,
+                    null,
+                    ["escolha"]
+                );
+
+                // Linha 12: while escolha not in ('P', 'I'):
+                let isInvalid = escolha !== "P" && escolha !== "I";
+                while (isInvalid) {
+                    arenaBannerText = `⚠ Opção '${escolha}' inválida! Entrando no laço de validação...`;
+                    arenaBannerClass = "banner-warn";
+                    snap(
+                        12,
+                        roundNum,
+                        `Validação: '${escolha}' not in ('P', 'I')`,
+                        `Verifica se '${escolha}' não está em ('P', 'I'): resulta em True! O programa entra no laço de validação para pedir novamente.`,
+                        { text: `'${escolha}' not in ('P','I') → True`, isTrue: true }
+                    );
+
+                    // Linha 13: escolha = input('Opção inválida! ...')
+                    escolha = round.escolhaCorrigida || "P";
+                    arenaUserChoice = escolha === "P" ? "PAR [P]" : "ÍMPAR [I]";
+                    arenaUserPillClass = escolha === "P" ? "pill-par" : "pill-impar";
+                    arenaBannerText = `Opção corrigida para '${escolha}'!`;
+                    arenaBannerClass = "";
+                    logs.push(`Opção inválida! Par ou Ímpar [P/I]: ${escolha}`);
+                    snap(
+                        13,
+                        roundNum,
+                        `Corrigido: escolha = '${escolha}'`,
+                        `Solicita novamente até receber 'P' ou 'I'. O jogador corrige para '${escolha}' e retorna à linha 12 para revalidar.`,
+                        null,
+                        ["escolha"]
+                    );
+
+                    isInvalid = escolha !== "P" && escolha !== "I";
+                }
+
+                // Saída da Linha 12 (False)
+                snap(
+                    12,
+                    roundNum,
+                    `Validação: '${escolha}' not in ('P', 'I')`,
+                    `Verifica se '${escolha}' não está em ('P', 'I'): resulta em False! Como a opção é válida, segue para a linha 15.`,
+                    { text: `'${escolha}' not in ('P','I') → False`, isTrue: false }
+                );
+
+                // Linha 15: computador = randint(0, 10)
+                computador = round.computador;
+                arenaCpuNum = String(computador);
+                arenaCpuChoice = escolha === "P" ? "Ficou com ÍMPAR" : "Ficou com PAR";
+                snap(
+                    15,
+                    roundNum,
+                    `computador = ${computador}`,
+                    `O computador sorteia randint(0, 10) e escolhe o número ${computador}.`,
+                    null,
+                    ["computador"]
+                );
+
+                // Linha 16: soma = usuario + computador
+                soma = usuario + computador;
+                const isEven = soma % 2 === 0;
+                arenaMath = `${usuario} + ${computador} = ${soma}`;
+                arenaModText = isEven ? `${soma} % 2 == 0 → PAR` : `${soma} % 2 != 0 → ÍMPAR`;
+                arenaModClass = isEven ? "mod-par" : "mod-impar";
+                snap(
+                    16,
+                    roundNum,
+                    `soma = ${usuario} + ${computador} (${soma})`,
+                    `Calcula a soma das duas jogadas: ${usuario} + ${computador} = ${soma} (${isEven ? "número PAR" : "número ÍMPAR"}).`,
+                    null,
+                    ["soma"]
+                );
+
+                // Linha 17: print(f'Você escolheu {usuario} e o computador escolheu {computador}. Deu {soma}.')
+                logs.push(`Você escolheu ${usuario} e o computador escolheu ${computador}. Deu ${soma}.`);
+                snap(
+                    17,
+                    roundNum,
+                    "Resumo da Rodada",
+                    `Exibe no terminal o resumo da jogada: 'Você escolheu ${usuario} e o computador escolheu ${computador}. Deu ${soma}.'`
+                );
+
+                // Linha 19: if escolha == 'P':
+                if (escolha === "P") {
+                    snap(
+                        19,
+                        roundNum,
+                        "if escolha == 'P'",
+                        "Testa se o jogador escolheu 'P' (Par): True! Entra no bloco do Par (linha 20).",
+                        { text: "'P' == 'P' → True", isTrue: true }
+                    );
+
+                    // Linha 20: if soma % 2 == 0:
+                    if (isEven) {
+                        snap(
+                            20,
+                            roundNum,
+                            `if ${soma} % 2 == 0`,
+                            `Testa se o resto da divisão de ${soma} por 2 é zero (${soma} % 2 == 0): True! Deu PAR e você escolheu PAR.`,
+                            { text: `${soma} % 2 == 0 → True`, isTrue: true }
+                        );
+
+                        // Linha 21
+                        arenaBannerText = "🎉 PAR! VOCÊ GANHOU! (+1 vitória)";
+                        arenaBannerClass = "banner-win";
+                        userGlow = "winner-glow";
+                        cpuGlow = "loser-glow";
+                        logs.push("PAR! VOCÊ GANHOU!");
+                        snap(21, roundNum, "PAR! VOCÊ GANHOU!", "Imprime 'PAR! VOCÊ GANHOU!' no terminal.");
+
+                        // Linha 22
+                        cont += 1;
+                        snap(
+                            22,
+                            roundNum,
+                            `cont += 1 → ${cont}`,
+                            `Incrementa o placar de vitórias consecutivas para cont = ${cont} e retorna ao topo do while True (linha 9) para a próxima rodada!`,
+                            null,
+                            ["cont"],
+                            true
+                        );
+                    } else {
+                        snap(
+                            20,
+                            roundNum,
+                            `if ${soma} % 2 == 0`,
+                            `Testa se ${soma} % 2 == 0: False! A soma ${soma} é ÍMPAR, mas você apostou em PAR — desvia para o else (linha 24).`,
+                            { text: `${soma} % 2 == 0 → False`, isTrue: false }
+                        );
+
+                        // Linha 24
+                        arenaBannerText = "💥 ÍMPAR! O COMPUTADOR GANHOU!";
+                        arenaBannerClass = "banner-lose";
+                        userGlow = "loser-glow";
+                        cpuGlow = "winner-glow";
+                        logs.push("ÍMPAR! O COMPUTADOR GANHOU!");
+                        snap(24, roundNum, "ÍMPAR! O COMPUTADOR GANHOU!", "Executa o else e imprime 'ÍMPAR! O COMPUTADOR GANHOU!' no terminal.");
+
+                        // Linha 25: break
+                        gameOver = true;
+                        snap(
+                            25,
+                            roundNum,
+                            "break (Encerrando Laço)",
+                            "Executa o comando break! Interrompe imediatamente o laço while True e salta para a linha 34.",
+                            null,
+                            [],
+                            true
+                        );
+                        break;
+                    }
+                } else {
+                    // escolha == 'I'
+                    snap(
+                        19,
+                        roundNum,
+                        "if escolha == 'P'",
+                        "Testa se escolha == 'P': False (você escolheu 'I'). Salta para o elif escolha == 'I' na linha 26.",
+                        { text: "'I' == 'P' → False", isTrue: false }
+                    );
+
+                    // Linha 26: elif escolha == 'I':
+                    snap(
+                        26,
+                        roundNum,
+                        "elif escolha == 'I'",
+                        "Avalia elif escolha == 'I': True! Entra no bloco do Ímpar (linha 27).",
+                        { text: "'I' == 'I' → True", isTrue: true }
+                    );
+
+                    // Linha 27: if soma % 2 != 0:
+                    if (!isEven) {
+                        snap(
+                            27,
+                            roundNum,
+                            `if ${soma} % 2 != 0`,
+                            `Testa se ${soma} % 2 != 0: True! A soma ${soma} é ÍMPAR e você apostou em ÍMPAR.`,
+                            { text: `${soma} % 2 != 0 → True`, isTrue: true }
+                        );
+
+                        // Linha 28
+                        arenaBannerText = "🎉 ÍMPAR! VOCÊ GANHOU! (+1 vitória)";
+                        arenaBannerClass = "banner-win";
+                        userGlow = "winner-glow";
+                        cpuGlow = "loser-glow";
+                        logs.push("ÍMPAR! VOCÊ GANHOU!");
+                        snap(28, roundNum, "ÍMPAR! VOCÊ GANHOU!", "Imprime 'ÍMPAR! VOCÊ GANHOU!' no terminal.");
+
+                        // Linha 29
+                        cont += 1;
+                        snap(
+                            29,
+                            roundNum,
+                            `cont += 1 → ${cont}`,
+                            `Incrementa o placar de vitórias consecutivas para cont = ${cont} e retorna ao topo do while True (linha 9) para jogar novamente!`,
+                            null,
+                            ["cont"],
+                            true
+                        );
+                    } else {
+                        snap(
+                            27,
+                            roundNum,
+                            `if ${soma} % 2 != 0`,
+                            `Testa se ${soma} % 2 != 0: False! A soma ${soma} é PAR, mas você apostou em ÍMPAR — desvia para o else (linha 31).`,
+                            { text: `${soma} % 2 != 0 → False`, isTrue: false }
+                        );
+
+                        // Linha 31
+                        arenaBannerText = "💥 PAR! O COMPUTADOR GANHOU!";
+                        arenaBannerClass = "banner-lose";
+                        userGlow = "loser-glow";
+                        cpuGlow = "winner-glow";
+                        logs.push("PAR! O COMPUTADOR GANHOU!");
+                        snap(31, roundNum, "PAR! O COMPUTADOR GANHOU!", "Executa o else e imprime 'PAR! O COMPUTADOR GANHOU!' no terminal.");
+
+                        // Linha 32: break
+                        gameOver = true;
+                        snap(
+                            32,
+                            roundNum,
+                            "break (Encerrando Laço)",
+                            "Executa o comando break! Interrompe imediatamente o laço while True e salta para a linha 34.",
+                            null,
+                            [],
+                            true
+                        );
+                        break;
+                    }
+                }
+            }
+
+            // Se houve derrota (gameOver == true), executa a linha 34 final
+            if (gameOver) {
+                logs.push(`Você ganhou ${cont} vezes consecutivas.`);
+                snap(
+                    34,
+                    roundsPlan.length,
+                    `Fim de Jogo — ${cont} vitória(s)`,
+                    `Fora do laço while True, imprime o placar final: 'Você ganhou ${cont} vezes consecutivas.'`,
+                    null,
+                    [],
+                    true
+                );
+            }
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. ESTADO DA APLICAÇÃO E RENDERIZAÇÃO DA INTERFACE
+        // =========================================================================
+        let currentMode = "demo"; // 'demo' | 'invalid' | 'free'
+        let freeRoundsHistory = [];
+        let selectedUserNum = 4;
+        let selectedUserChoice = "P";
+
+        let steps = [];
+        let currentIdx = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        const DEMO_PLAN = [
+            { usuario: 4, escolhaInicial: "P", computador: 2 }, // 4 + 2 = 6 (PAR) -> Ganha (cont = 1)
+            { usuario: 3, escolhaInicial: "I", computador: 4 }, // 3 + 4 = 7 (ÍMPAR) -> Ganha (cont = 2)
+            { usuario: 5, escolhaInicial: "P", computador: 4 }  // 5 + 4 = 9 (ÍMPAR) -> Perde (break)
+        ];
+
+        const INVALID_PLAN = [
+            { usuario: 6, escolhaInicial: "X", escolhaCorrigida: "P", computador: 2 }, // Inválida 'X' -> corrige 'P' -> 6+2=8 Ganha (cont = 1)
+            { usuario: 2, escolhaInicial: "I", computador: 6 }                        // 2+6=8 PAR -> Perde (break)
+        ];
+
+        function pulseVar(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove("pulse-change");
+            void el.offsetWidth;
+            el.classList.add("pulse-change");
+        }
+
+        function renderStep(idx) {
+            const step = steps[idx];
+            if (!step) return;
+
+            // 1. Editor VS Code
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const badge = document.getElementById(`badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-line");
+                    arrow.textContent = "➤";
+                    if (step.condBadge) {
+                        badge.style.display = "inline-block";
+                        badge.textContent = step.condBadge.text;
+                        badge.className = `inline-badge ${step.condBadge.isTrue ? "badge-true" : "badge-false"}`;
+                    } else {
+                        badge.style.display = "none";
+                    }
+                } else {
+                    row.classList.remove("active-line");
+                    arrow.textContent = "";
+                    badge.style.display = "none";
+                }
+            });
+
+            // 2. Breadcrumb, Status Bar e Progresso
+            document.getElementById("breadcrumb-context").textContent = step.context;
+            document.getElementById("status-cursor").textContent = `Ln ${step.line}, Col 1`;
+            document.getElementById("step-counter").textContent = `${idx + 1} / ${steps.length}`;
+            document.getElementById("progress-fill").style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            document.getElementById("btn-prev").disabled = idx === 0;
+            document.getElementById("btn-next").disabled = idx === steps.length - 1;
+
+            // 3. Explicação da Linha Atual
+            document.getElementById("explain-line").textContent = step.line;
+            document.getElementById("round-tag").textContent = `Rodada ${step.roundNum}`;
+            document.getElementById("explain-text").textContent = step.explanation;
+
+            // 4. Arena de Confronto e Placar
+            const st = step.state;
+            const streakVal = st.cont !== null ? st.cont : 0;
+            document.getElementById("streak-count-text").textContent = streakVal;
+
+            const starsContainer = document.getElementById("streak-stars");
+            const totalSlots = Math.max(5, streakVal);
+            let starsHtml = "";
+            for (let i = 0; i < totalSlots; i++) {
+                starsHtml += `<span class="star-slot ${i < streakVal ? "lit" : ""}">🏆</span>`;
+            }
+            starsContainer.innerHTML = starsHtml;
+
+            document.getElementById("arena-user-num").textContent = st.arenaUserNum;
+            const userChoiceEl = document.getElementById("arena-user-choice");
+            userChoiceEl.textContent = st.arenaUserChoice;
+            userChoiceEl.className = `fighter-choice-pill ${st.arenaUserPillClass}`;
+
+            document.getElementById("arena-cpu-num").textContent = st.arenaCpuNum;
+            document.getElementById("arena-cpu-choice").textContent = st.arenaCpuChoice;
+
+            document.getElementById("arena-math").textContent = st.arenaMath;
+            const modEl = document.getElementById("arena-mod");
+            modEl.textContent = st.arenaModText;
+            modEl.className = `mod-badge ${st.arenaModClass} mono`;
+
+            const bannerEl = document.getElementById("arena-banner");
+            bannerEl.textContent = st.arenaBannerText;
+            bannerEl.className = `arena-banner mono ${st.arenaBannerClass}`;
+
+            const cardJog = document.getElementById("card-jogador");
+            const cardCpu = document.getElementById("card-computador");
+            cardJog.className = `fighter-card ${st.userGlow}`;
+            cardCpu.className = `fighter-card ${st.cpuGlow}`;
+
+            // Estado do botão Jogar Rodada no modo livre
+            const btnJogar = document.getElementById("btn-jogar-rodada");
+            const gameStatusLabel = document.getElementById("game-status-label");
+            if (st.isFreePlay && st.gameOver && idx === steps.length - 1) {
+                btnJogar.textContent = "↻ Novo Jogo";
+                gameStatusLabel.textContent = "Fim de jogo (break)! Clique em Novo Jogo";
+                gameStatusLabel.style.color = "#f87171";
+            } else {
+                btnJogar.textContent = "▶ Jogar Rodada";
+                gameStatusLabel.textContent = st.isFreePlay
+                    ? `Modo Livre — Rodada #${freeRoundsHistory.length + 1} pronta`
+                    : "Escolha sua jogada para entrar no Modo Livre";
+                gameStatusLabel.style.color = "#38bdf8";
+            }
+
+            // 5. Variáveis na Memória
+            document.getElementById("vval-cont").textContent = st.cont !== null ? st.cont : "—";
+            document.getElementById("vval-usuario").textContent = st.usuario !== null ? st.usuario : "—";
+            document.getElementById("vval-escolha").textContent = st.escolha !== null ? `'${st.escolha}'` : "—";
+            document.getElementById("vval-computador").textContent = st.computador !== null ? st.computador : "—";
+            document.getElementById("vval-soma").textContent = st.soma !== null ? st.soma : "—";
+
+            step.changed.forEach((vName) => pulseVar(`vbox-${vName}`));
+
+            // 6. Terminal Integrado
+            const finished = idx === steps.length - 1 && st.gameOver;
+            const termHtml = st.logs.map((line) => {
+                let color = "#cccccc";
+                let weight = "400";
+                if (line.includes("VOCÊ GANHOU!")) { color = "#34d399"; weight = "700"; }
+                else if (line.includes("COMPUTADOR GANHOU!")) { color = "#f87171"; weight = "700"; }
+                else if (line.includes("Opção inválida!")) { color = "#fbbf24"; weight = "700"; }
+                else if (line.includes("Você ganhou")) { color = "#38bdf8"; weight = "700"; }
+                return `<div style="color:${color}; font-weight:${weight};">${escapeHtml(line)}</div>`;
+            }).join("");
+
+            document.getElementById("terminal-lines").innerHTML = termHtml + (finished
+                ? `<div class="term-prompt" style="margin-top:4px;">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="cursor-blink"></span></div>`
+                : `<div style="margin-top:2px;"><span class="cursor-blink"></span></div>`
+            );
+            const termBody = document.getElementById("terminal-body");
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER, MODOS E INTERAÇÕES DO JOGADOR
+        // =========================================================================
+        function stopTimer() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            document.getElementById("play-icon").textContent = "▶";
+            document.getElementById("play-label").textContent = "Continuar";
+            document.getElementById("status-dot").classList.add("dot-paused");
+            document.getElementById("status-badge-text").textContent = "PAUSADO";
+        }
+
+        function startTimer() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+                renderStep(0);
+            }
+            isPlaying = true;
+            document.getElementById("play-icon").textContent = "⏸";
+            document.getElementById("play-label").textContent = "Pausar";
+            document.getElementById("status-dot").classList.remove("dot-paused");
+            document.getElementById("status-badge-text").textContent = "AO VIVO";
+            tick();
+        }
+
+        function tick() {
+            if (!isPlaying) return;
+            if (currentIdx >= steps.length - 1) {
+                stopTimer();
+                return;
+            }
+            const speedVal = parseInt(document.getElementById("speed-select").value, 10);
+            if (speedVal === 0) {
+                currentIdx = steps.length - 1;
+                renderStep(currentIdx);
+                stopTimer();
+                return;
+            }
+
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIdx < steps.length - 1) {
+                    currentIdx += 1;
+                    renderStep(currentIdx);
+                    tick();
+                } else {
+                    stopTimer();
+                }
+            }, speedVal);
+        }
+
+        function updateModeButtons() {
+            document.getElementById("btn-mode-demo").classList.toggle("active", currentMode === "demo");
+            document.getElementById("btn-mode-invalid").classList.toggle("active", currentMode === "invalid");
+            document.getElementById("btn-mode-free").classList.toggle("active", currentMode === "free");
+        }
+
+        function loadDemoMode() {
+            if (timerId) clearTimeout(timerId);
+            currentMode = "demo";
+            updateModeButtons();
+            steps = buildExecutionSteps(DEMO_PLAN, false);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        function loadInvalidMode() {
+            if (timerId) clearTimeout(timerId);
+            currentMode = "invalid";
+            updateModeButtons();
+            steps = buildExecutionSteps(INVALID_PLAN, false);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        function startFreeGameWithFirstRound() {
+            if (timerId) clearTimeout(timerId);
+            currentMode = "free";
+            updateModeButtons();
+
+            const cpuSel = document.getElementById("cpu-select").value;
+            const cpuNum = cpuSel === "random" ? Math.floor(Math.random() * 11) : parseInt(cpuSel, 10);
+
+            const roundObj = {
+                usuario: selectedUserNum,
+                escolhaInicial: selectedUserChoice,
+                escolhaCorrigida: "P",
+                computador: cpuNum
+            };
+
+            freeRoundsHistory = [roundObj];
+            steps = buildExecutionSteps(freeRoundsHistory, true);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        function playNextFreeRound() {
+            // Se o jogo anterior já deu break (gameOver), reinicia uma nova partida livre
+            const lastStep = steps[steps.length - 1];
+            if (currentMode !== "free" || (lastStep && lastStep.state.gameOver)) {
+                startFreeGameWithFirstRound();
+                return;
+            }
+
+            if (timerId) clearTimeout(timerId);
+
+            const cpuSel = document.getElementById("cpu-select").value;
+            const cpuNum = cpuSel === "random" ? Math.floor(Math.random() * 11) : parseInt(cpuSel, 10);
+
+            const prevLength = steps.length;
+            freeRoundsHistory.push({
+                usuario: selectedUserNum,
+                escolhaInicial: selectedUserChoice,
+                escolhaCorrigida: "P",
+                computador: cpuNum
+            });
+
+            steps = buildExecutionSteps(freeRoundsHistory, true);
+            // Começa exatamente no início da nova rodada adicionada
+            currentIdx = Math.min(prevLength, steps.length - 1);
+            renderStep(currentIdx);
+            startTimer();
+        }
+
+        function renderNumberButtons() {
+            const container = document.getElementById("num-buttons-container");
+            let html = "";
+            for (let n = 0; n <= 10; n++) {
+                html += `<button type="button" class="num-btn mono ${n === selectedUserNum ? "selected" : ""}" data-num="${n}">${n}</button>`;
+            }
+            container.innerHTML = html;
+
+            container.querySelectorAll(".num-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    selectedUserNum = parseInt(btn.dataset.num, 10);
+                    container.querySelectorAll(".num-btn").forEach((b) => {
+                        b.classList.toggle("selected", parseInt(b.dataset.num, 10) === selectedUserNum);
+                    });
+                });
+            });
+        }
+
+        document.querySelectorAll(".choice-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                selectedUserChoice = btn.dataset.choice;
+                document.querySelectorAll(".choice-btn").forEach((b) => {
+                    b.classList.remove("sel-p", "sel-i", "sel-x");
+                });
+                if (selectedUserChoice === "P") btn.classList.add("sel-p");
+                else if (selectedUserChoice === "I") btn.classList.add("sel-i");
+                else btn.classList.add("sel-x");
+            });
+        });
+
+        document.getElementById("btn-jogar-rodada").addEventListener("click", playNextFreeRound);
+        document.getElementById("btn-mode-demo").addEventListener("click", loadDemoMode);
+        document.getElementById("btn-mode-invalid").addEventListener("click", loadInvalidMode);
+        document.getElementById("btn-mode-free").addEventListener("click", startFreeGameWithFirstRound);
+
+        document.getElementById("btn-play-pause").addEventListener("click", () => {
+            isPlaying ? stopTimer() : startTimer();
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx > 0) {
+                currentIdx -= 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx < steps.length - 1) {
+                currentIdx += 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("speed-select").addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                tick();
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.getElementById("btn-play-pause").click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                document.getElementById("btn-next").click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                document.getElementById("btn-prev").click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditor();
+            renderNumberButtons();
+            loadDemoMode();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depuração Visual - mundo-1/ex035.py (Analisador de Triângulos)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #141414;
+            color: #cccccc;
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555555;
+        }
+
+        .active-debug-line {
+            background-color: rgba(255, 204, 0, 0.14);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        @keyframes varPulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75);
+                border-color: #facc15;
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 0 8px rgba(250, 204, 21, 0);
+                border-color: #fde047;
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+            }
+        }
+
+        .var-changed {
+            animation: varPulse 0.45s ease-out;
+        }
+
+        @keyframes blinkCursor {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            background-color: #cccccc;
+            vertical-align: middle;
+            animation: blinkCursor 1s infinite;
+        }
+
+        /* Régua roxa na coluna 88 */
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.25rem + 88ch);
+            width: 1px;
+            background-color: #6e4b8a;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Transição suave para rotação dos segmentos no SVG */
+        .arm-transition {
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#181818] text-[#cccccc] select-none">
+
+    <!-- Barra Superior Estilo VS Code -->
+    <header class="h-9 bg-[#323233] border-b border-[#252526] flex items-center justify-between px-3 text-xs text-[#cccccc] shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5 text-[#3794ff] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+                </svg>
+                <span class="hidden sm:inline text-[#cccccc] font-normal">Exercícios Revisados</span>
+            </div>
+            <div class="hidden md:flex items-center gap-3 text-[#9d9d9d]">
+                <span>Arquivo</span>
+                <span>Editar</span>
+                <span>Seleção</span>
+                <span>Exibir</span>
+                <span>Executar</span>
+            </div>
+        </div>
+
+        <div class="bg-[#242424] border border-[#3c3c3c] rounded-md px-4 py-0.5 text-[11px] text-[#cccccc] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="header-status-dot"></span>
+            <span>Depuração Linha a Linha — <strong class="text-white">ex035.py</strong></span>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] text-[#9d9d9d]">
+            <span class="hidden sm:inline bg-[#252526] px-2 py-0.5 rounded border border-[#3c3c3c]">Régua: 88 cols</span>
+        </div>
+    </header>
+
+    <!-- Área Principal Split-Screen -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- ============================================================ -->
+        <!-- COLUNA ESQUERDA: EDITOR VS CODE DARK+                        -->
+        <!-- ============================================================ -->
+        <section class="w-full lg:w-1/2 flex flex-col bg-[#1e1e1e] border-b lg:border-b-0 lg:border-r border-[#333333] min-h-[420px]">
+
+            <!-- Barra de Abas -->
+            <div class="h-9 bg-[#252526] flex items-center overflow-x-auto border-b border-[#1e1e1e] text-xs shrink-0">
+                <div class="hidden sm:flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex032.py</span>
+                </div>
+                <div class="hidden md:flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex033.py</span>
+                </div>
+                <div class="flex items-center gap-1.5 px-3 h-full bg-[#2d2d2d] text-[#969696] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span>ex034.py</span>
+                </div>
+                <!-- Aba Ativa ex035.py -->
+                <div class="flex items-center gap-2 px-3.5 h-full bg-[#1e1e1e] text-white border-t-2 border-t-[#007acc] border-r border-[#252526] shrink-0">
+                    <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                    <span class="font-medium">ex035.py</span>
+                    <span class="text-[#73c991] text-[10px] font-semibold">M</span>
+                </div>
+            </div>
+
+            <!-- Breadcrumb -->
+            <div class="h-6 bg-[#1e1e1e] px-4 flex items-center gap-1.5 text-[11px] text-[#8b8b8b] border-b border-[#2a2a2a] shrink-0">
+                <span>mundo-1</span>
+                <span>›</span>
+                <span class="text-[#519aba] font-bold text-[10px]">PY</span>
+                <span class="text-[#cccccc]">ex035.py</span>
+                <span>›</span>
+                <span id="breadcrumb-context" class="text-amber-400/90 font-mono-code">Cabeçalho</span>
+            </div>
+
+            <!-- Corpo do Editor -->
+            <div class="flex-1 flex relative overflow-hidden">
+                <!-- Activity Bar -->
+                <div class="w-11 bg-[#333333] flex flex-col items-center py-3 gap-5 text-[#858585] shrink-0 border-r border-[#252526]">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <div class="relative">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                            <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                            <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                        </svg>
+                        <span class="absolute -bottom-1 -right-1.5 bg-[#007acc] text-white text-[9px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">1</span>
+                    </div>
+                    <div class="relative p-1.5 rounded bg-[#252526] text-amber-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código-fonte -->
+                <div class="flex-1 overflow-auto relative py-3 font-mono-code text-[12.5px] sm:text-[13px] leading-[1.75]" id="code-container">
+                    <div class="ruler-88 hidden sm:block" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div id="code-lines" class="min-w-[660px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- COLUNA DIREITA: SIMULADOR PRÁTICO E GEOMÉTRICO               -->
+        <!-- ============================================================ -->
+        <section class="w-full lg:w-1/2 flex flex-col bg-[#18181b] overflow-y-auto">
+
+            <!-- Controles de Execução e Cenários -->
+            <div class="p-3.5 sm:p-4 bg-[#202024] border-b border-[#2e2e34] flex flex-col gap-3 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30">AO VIVO</span>
+                            Analisador de Triângulos (Condicional Composta)
+                        </h1>
+                        <p class="text-xs text-[#9ca3af] mt-0.5">
+                            Veja a desigualdade triangular em ação e os segmentos tentando se fechar
+                        </p>
+                    </div>
+
+                    <!-- Cenários Prontos -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" data-preset="3,4,5" class="preset-btn px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition cursor-pointer">
+                            Válido: 3, 4, 5
+                        </button>
+                        <button type="button" data-preset="2,3,8" class="preset-btn px-2.5 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-[11px] font-medium transition cursor-pointer">
+                            Inválido: 2, 3, 8
+                        </button>
+                        <button type="button" data-preset="6,6,6" class="preset-btn px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-medium transition cursor-pointer">
+                            Equilátero: 6, 6, 6
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inputs Editáveis + Controles de Reprodução -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <!-- Inputs r1, r2, r3 -->
+                    <form id="segments-form" class="flex items-center gap-1.5 bg-[#141417] p-1 rounded-lg border border-[#32323a]">
+                        <label class="text-[11px] text-[#9cdcfe] font-mono-code pl-1.5">r1:</label>
+                        <input id="input-r1" type="number" step="0.5" min="0.5" max="50" value="3" class="w-12 bg-[#242429] text-white text-xs font-mono-code font-semibold px-1.5 py-1 rounded border border-[#3f3f46] focus:outline-none focus:border-amber-400">
+                        <label class="text-[11px] text-[#9cdcfe] font-mono-code pl-1">r2:</label>
+                        <input id="input-r2" type="number" step="0.5" min="0.5" max="50" value="4" class="w-12 bg-[#242429] text-white text-xs font-mono-code font-semibold px-1.5 py-1 rounded border border-[#3f3f46] focus:outline-none focus:border-amber-400">
+                        <label class="text-[11px] text-[#9cdcfe] font-mono-code pl-1">r3:</label>
+                        <input id="input-r3" type="number" step="0.5" min="0.5" max="50" value="5" class="w-12 bg-[#242429] text-white text-xs font-mono-code font-semibold px-1.5 py-1 rounded border border-[#3f3f46] focus:outline-none focus:border-amber-400">
+                        <button type="submit" class="px-2.5 py-1 rounded bg-[#2d2d35] hover:bg-[#3a3a45] text-xs font-medium text-white transition cursor-pointer">
+                            Aplicar
+                        </button>
+                    </form>
+
+                    <!-- Controles Play/Pause/Anterior/Próxima/Reiniciar -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+                            <span id="play-pause-icon">⏸</span>
+                            <span id="play-pause-label">Pausar</span>
+                        </button>
+                        <button id="btn-prev" class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] disabled:opacity-40 text-white text-xs font-medium transition cursor-pointer" title="Anterior (←)">
+                            ◀ Anterior
+                        </button>
+                        <button id="btn-next" class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] disabled:opacity-40 text-white text-xs font-medium transition cursor-pointer" title="Próxima (→)">
+                            Próxima ▶
+                        </button>
+                        <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-[#2a2a30] hover:bg-[#36363e] text-[#d4d4d8] text-xs font-medium transition cursor-pointer" title="Reiniciar">
+                            ↺
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de Progresso e Velocidade -->
+                <div class="flex items-center justify-between gap-3 text-[11px] text-[#a1a1aa]">
+                    <div class="flex items-center gap-2.5 flex-1">
+                        <span>Passo <strong id="step-counter" class="text-white font-mono-code">1 / 1</strong></span>
+                        <div class="flex-1 h-1.5 bg-[#2a2a30] rounded-full overflow-hidden">
+                            <div id="step-progress-bar" class="h-full bg-amber-400 transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <label for="speed-select">Velocidade:</label>
+                        <select id="speed-select" class="bg-[#242429] text-white text-xs rounded-lg px-2 py-1 border border-[#3f3f46] focus:outline-none focus:border-amber-400 cursor-pointer">
+                            <option value="1800">Lento</option>
+                            <option value="1100" selected>Normal</option>
+                            <option value="500">Rápido</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conteúdo Principal do Painel Direito -->
+            <div class="p-3.5 sm:p-4 flex flex-col gap-3.5 flex-1">
+
+                <!-- 1. Card de Explicação em Tempo Real -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            Na prática agora (Linha <span id="explain-line-num">4</span>)
+                        </span>
+                        <span id="explain-phase-tag" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+                            Saída Visual
+                        </span>
+                    </div>
+                    <p id="explain-text" class="text-xs sm:text-sm text-[#f4f4f5] leading-relaxed">
+                        Carregando simulação...
+                    </p>
+                </div>
+
+                <!-- 2. Variáveis na Memória & Condições Matemáticas -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+                            Variáveis na Memória &amp; Desigualdades
+                        </h2>
+                        <span class="text-[11px] text-[#71717a]">Operador lógico <code class="text-[#c586c0]">and</code></span>
+                    </div>
+
+                    <!-- 3 Variáveis r1, r2, r3 -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-2.5">
+                        <div id="card-var-r1" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono-code text-[#9cdcfe]">r1 (Base)</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                            </div>
+                            <div id="val-var-r1" class="text-base sm:text-lg font-bold font-mono-code text-sky-400 mt-0.5">—</div>
+                        </div>
+
+                        <div id="card-var-r2" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono-code text-[#9cdcfe]">r2 (Esq.)</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            </div>
+                            <div id="val-var-r2" class="text-base sm:text-lg font-bold font-mono-code text-amber-400 mt-0.5">—</div>
+                        </div>
+
+                        <div id="card-var-r3" class="rounded-lg bg-[#18181c] border border-[#2e2e36] p-2.5 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono-code text-[#9cdcfe]">r3 (Dir.)</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                            </div>
+                            <div id="val-var-r3" class="text-base sm:text-lg font-bold font-mono-code text-purple-400 mt-0.5">—</div>
+                        </div>
+                    </div>
+
+                    <!-- 3 Condições de existência do triângulo -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div id="cond-box-1" class="rounded-lg bg-[#18181c] border border-[#2e2e36] px-2.5 py-2 flex items-center justify-between text-xs font-mono-code">
+                            <span id="cond-expr-1" class="text-zinc-400">r1 &lt; r2 + r3</span>
+                            <span id="cond-res-1" class="px-1.5 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-500">—</span>
+                        </div>
+                        <div id="cond-box-2" class="rounded-lg bg-[#18181c] border border-[#2e2e36] px-2.5 py-2 flex items-center justify-between text-xs font-mono-code">
+                            <span id="cond-expr-2" class="text-zinc-400">r2 &lt; r1 + r3</span>
+                            <span id="cond-res-2" class="px-1.5 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-500">—</span>
+                        </div>
+                        <div id="cond-box-3" class="rounded-lg bg-[#18181c] border border-[#2e2e36] px-2.5 py-2 flex items-center justify-between text-xs font-mono-code">
+                            <span id="cond-expr-3" class="text-zinc-400">r3 &lt; r1 + r2</span>
+                            <span id="cond-res-3" class="px-1.5 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-500">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Simulador Geométrico SVG Animado -->
+                <div class="rounded-xl bg-[#222227] border border-[#32323a] p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+                            Construção Geométrica dos Segmentos
+                        </h2>
+                        <span id="geo-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
+                            Aguardando medidas...
+                        </span>
+                    </div>
+
+                    <div class="rounded-xl bg-[#141417] border border-[#2c2c34] overflow-hidden relative">
+                        <svg id="triangle-svg" viewBox="0 0 520 215" class="w-full h-44 sm:h-48 block">
+                            <!-- Grade sutil de fundo -->
+                            <defs>
+                                <pattern id="grid-pattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#222228" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="520" height="215" fill="url(#grid-pattern)" />
+
+                            <!-- Triângulo preenchido quando válido -->
+                            <polygon id="svg-triangle-fill" points="0,0 0,0 0,0" fill="rgba(16, 185, 129, 0.16)" opacity="0" class="transition-opacity duration-500"/>
+
+                            <!-- Arcos pontilhados de alcance (compasso geométrico) -->
+                            <circle id="svg-arc-r2" cx="160" cy="165" r="0" fill="none" stroke="rgba(251, 191, 36, 0.25)" stroke-dasharray="4 4" stroke-width="1.2" opacity="0"/>
+                            <circle id="svg-arc-r3" cx="360" cy="165" r="0" fill="none" stroke="rgba(192, 132, 252, 0.25)" stroke-dasharray="4 4" stroke-width="1.2" opacity="0"/>
+
+                            <!-- Segmento Base r1 -->
+                            <line id="svg-line-r1" x1="160" y1="165" x2="360" y2="165" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0"/>
+                            <text id="svg-label-r1" x="260" y="186" text-anchor="middle" fill="#38bdf8" font-family="Fira Code, monospace" font-size="12" font-weight="600" opacity="0">r1</text>
+
+                            <!-- Braço Esquerdo r2 (articulado em A) -->
+                            <g id="svg-group-r2" class="arm-transition" opacity="0">
+                                <line id="svg-line-r2" x1="0" y1="0" x2="100" y2="0" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                                <text id="svg-label-r2" x="50" y="-10" text-anchor="middle" fill="#fbbf24" font-family="Fira Code, monospace" font-size="12" font-weight="600">r2</text>
+                                <circle id="svg-tip-r2" cx="100" cy="0" r="4.5" fill="#fbbf24"/>
+                            </g>
+
+                            <!-- Braço Direito r3 (articulado em B) -->
+                            <g id="svg-group-r3" class="arm-transition" opacity="0">
+                                <line id="svg-line-r3" x1="0" y1="0" x2="-100" y2="0" stroke="#c084fc" stroke-width="5" stroke-linecap="round"/>
+                                <text id="svg-label-r3" x="-50" y="-10" text-anchor="middle" fill="#c084fc" font-family="Fira Code, monospace" font-size="12" font-weight="600">r3</text>
+                                <circle id="svg-tip-r3" cx="-100" cy="0" r="4.5" fill="#c084fc"/>
+                            </g>
+
+                            <!-- Articulações da Base (Pivôs) -->
+                            <circle id="svg-pivot-a" cx="160" cy="165" r="5" fill="#ffffff" stroke="#141417" stroke-width="2" opacity="0"/>
+                            <circle id="svg-pivot-b" cx="360" cy="165" r="5" fill="#ffffff" stroke="#141417" stroke-width="2" opacity="0"/>
+
+                            <!-- Indicador do Vértice Superior (Encontro ou Falha) -->
+                            <g id="svg-apex-marker" opacity="0">
+                                <circle id="svg-apex-ring" cx="260" cy="70" r="10" fill="none" stroke="#10b981" stroke-width="2"/>
+                                <circle id="svg-apex-dot" cx="260" cy="70" r="4.5" fill="#10b981"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 4. Terminal Integrado VS Code -->
+                <div class="rounded-xl bg-[#181818] border border-[#32323a] flex flex-col flex-1 min-h-[140px] overflow-hidden">
+                    <div class="h-7 bg-[#252526] px-3 flex items-center justify-between border-b border-[#333333] text-[11px]">
+                        <div class="flex items-center gap-4">
+                            <span class="text-[#888888] hidden sm:inline">PROBLEMAS</span>
+                            <span class="text-[#888888] hidden sm:inline">SAÍDA</span>
+                            <span class="text-white font-semibold border-b border-[#007acc] py-1">TERMINAL</span>
+                        </div>
+                        <span class="text-[#888888] font-mono-code text-[10px]">Python 3.15 — powershell</span>
+                    </div>
+                    <div id="terminal-output" class="p-3 font-mono-code text-xs leading-relaxed text-[#cccccc] flex-1 overflow-y-auto">
+                        <div class="text-[#6a9955] mb-1">PS C:\Users\luizr\...\mundo-1&gt; python ex035.py</div>
+                        <div id="terminal-lines"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Barra de Status Inferior Estilo VS Code -->
+    <footer class="h-6 bg-[#007acc] text-white text-[11px] px-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1 font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 3v12m0 0a3 3 0 103 3m-3-3a3 3 0 013 3m9-12a3 3 0 10-3 3m3-3a3 3 0 01-3 3m0 0v6"/>
+                </svg>
+                main*
+            </span>
+            <span class="flex items-center gap-1">⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <span id="status-cursor-pos" class="hidden sm:inline">Ln 4, Col 1</span>
+            <span class="hidden md:inline">Espaços: 4</span>
+            <span class="hidden md:inline">UTF-8</span>
+            <span class="hidden sm:inline">CRLF</span>
+            <span>{} Python</span>
+            <span class="font-medium">Python 3.15 (64-bit)</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-1/ex035.py (LINHAS 1 A 15)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Desenvolva um programa que leia o comprimento de três retas", type: "comment" },
+            { num: 2,  text: "# e diga ao usuário se elas podem ou não formar um triângulo.", type: "comment" },
+            { num: 3,  text: "", type: "blank" },
+            { num: 4,  text: "print('-=' * 20)", type: "code" },
+            { num: 5,  text: "print('Analisador de Triângulos')", type: "code" },
+            { num: 6,  text: "print('-=' * 20)", type: "code" },
+            { num: 7,  text: "", type: "blank" },
+            { num: 8,  text: "r1 = float(input('Primeiro segmento: '))", type: "code" },
+            { num: 9,  text: "r2 = float(input('Segundo segmento: '))", type: "code" },
+            { num: 10, text: "r3 = float(input('Terceiro segmento: '))", type: "code" },
+            { num: 11, text: "", type: "blank" },
+            { num: 12, text: "if r1 < r2 + r3 and r2 < r1 + r3 and r3 < r1 + r2:", type: "code" },
+            { num: 13, text: "    print('Os segmentos acima PODEM FORMAR um triângulo!')", type: "code" },
+            { num: 14, text: "else:", type: "code" },
+            { num: 15, text: "    print('Os segmentos acima NÃO PODEM FORMAR um triângulo!')", type: "code" }
+        ];
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightPython(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="text-[#6a9955]">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            let html = escapeHtml(lineObj.text);
+            html = html.replace(/('[^']*')/g, '<span class="text-[#ce9178]">$1</span>');
+            html = html.replace(/\b(if|else|and|or|not)\b/g, '<span class="text-[#c586c0]">$1</span>');
+            html = html.replace(/\b(float|input|print)\b(?=\()/g, '<span class="text-[#dcdcaa]">$1</span>');
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="text-[#b5cea8]">$1</span>');
+            return html;
+        }
+
+        function renderEditorLines() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div id="code-row-${line.num}" class="flex items-center px-2 transition-colors duration-150 relative">
+                    <span class="w-4 inline-flex items-center justify-center shrink-0">
+                        <span id="arrow-${line.num}" class="hidden text-amber-400 text-xs font-bold">➤</span>
+                    </span>
+                    <span class="w-7 text-right pr-3 text-[#858585] select-none shrink-0" id="lnum-${line.num}">
+                        ${line.num}
+                    </span>
+                    <pre class="m-0 whitespace-pre text-[#d4d4d4]">${highlightPython(line)}</pre>
+                    <span id="cond-badge-${line.num}" class="hidden ml-3 px-2 py-0.5 rounded text-[11px] font-semibold tracking-tight shrink-0"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. GERADOR DE PASSOS PARA OS VALORES (r1, r2, r3)
+        // =========================================================================
+        function generateSteps(r1Val, r2Val, r3Val) {
+            const steps = [];
+            const terminalLogs = [];
+            let r1 = null, r2 = null, r3 = null;
+            let showInequalities = false;
+            let geoStage = "empty"; // empty, r1, r1_r2, open_all, closing
+
+            const cond1 = r1Val < r2Val + r3Val;
+            const cond2 = r2Val < r1Val + r3Val;
+            const cond3 = r3Val < r1Val + r2Val;
+            const canForm = cond1 && cond2 && cond3;
+
+            const pushStep = (line, phase, context, explanation, condBadge = null, changedVars = []) => {
+                steps.push({
+                    line,
+                    phase,
+                    context,
+                    explanation,
+                    condBadge,
+                    changedVars,
+                    state: {
+                        r1, r2, r3,
+                        rawR1: r1Val, rawR2: r2Val, rawR3: r3Val,
+                        cond1, cond2, cond3, canForm,
+                        showInequalities,
+                        geoStage,
+                        terminalLogs: [...terminalLogs]
+                    }
+                });
+            };
+
+            // Linha 4
+            terminalLogs.push("-=".repeat(20));
+            pushStep(4, "Cabeçalho", "Linha divisória", "Multiplica a string '-=' por 20 para imprimir a linha decorativa superior no terminal.");
+
+            // Linha 5
+            terminalLogs.push("Analisador de Triângulos");
+            pushStep(5, "Cabeçalho", "Título do programa", "Exibe o título 'Analisador de Triângulos' no console.");
+
+            // Linha 6
+            terminalLogs.push("-=".repeat(20));
+            pushStep(6, "Cabeçalho", "Linha divisória", "Imprime a segunda linha decorativa de 40 caracteres.");
+
+            // Linha 8
+            r1 = r1Val;
+            geoStage = "r1";
+            terminalLogs.push(`Primeiro segmento: ${r1Val}`);
+            pushStep(8, "Entrada de Dados", `r1 = ${r1Val}`, `Lê o primeiro comprimento (${r1Val}), converte para float e posiciona a base azul r1 no plano geométrico.`, null, ["r1"]);
+
+            // Linha 9
+            r2 = r2Val;
+            geoStage = "r1_r2";
+            terminalLogs.push(`Segundo segmento: ${r2Val}`);
+            pushStep(9, "Entrada de Dados", `r2 = ${r2Val}`, `Lê o segundo comprimento (${r2Val}) e articula o segmento amarelo r2 na extremidade esquerda da base.`, null, ["r2"]);
+
+            // Linha 10
+            r3 = r3Val;
+            geoStage = "open_all";
+            terminalLogs.push(`Terceiro segmento: ${r3Val}`);
+            pushStep(10, "Entrada de Dados", `r3 = ${r3Val}`, `Lê o terceiro comprimento (${r3Val}) e articula o segmento roxo r3 na extremidade direita. Todos os dados estão prontos.`, null, ["r3"]);
+
+            // Linha 12
+            showInequalities = true;
+            geoStage = "closing";
+            pushStep(
+                12,
+                "Desigualdade Triangular",
+                "Testando as 3 condições",
+                canForm
+                    ? `Testa se cada lado é menor que a soma dos outros dois: ${r1Val} < ${r2Val + r3Val} (True), ${r2Val} < ${r1Val + r3Val} (True) e ${r3Val} < ${r1Val + r2Val} (True). Como todas são verdadeiras, os braços r2 e r3 se fecham formando o triângulo!`
+                    : `Testa as três condições com 'and': basta UMA ser falsa para falhar (${!cond1 ? `${r1Val} < ${r2Val + r3Val}` : !cond2 ? `${r2Val} < ${r1Val + r3Val}` : `${r3Val} < ${r1Val + r2Val}`} é False). Veja no gráfico que os segmentos não conseguem formar um triângulo!`,
+                { text: canForm ? "True" : "False", isTrue: canForm }
+            );
+
+            if (canForm) {
+                terminalLogs.push("Os segmentos acima PODEM FORMAR um triângulo!");
+                pushStep(13, "Resultado Positivo", "Triângulo formado!", "Como a condição composta da linha 12 foi True, entra no bloco if e confirma que o triângulo pode ser formado.");
+            } else {
+                pushStep(14, "Desvio Condicional", "Desviando para else", "Como a expressão da linha 12 resultou em False, o Python ignora a linha 13 e salta diretamente para o else.");
+                terminalLogs.push("Os segmentos acima NÃO PODEM FORMAR um triângulo!");
+                pushStep(15, "Resultado Negativo", "Impossível formar", "Executa o bloco else e informa ao usuário que os segmentos não podem formar um triângulo.");
+            }
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. DESENHO GEOMÉTRICO SVG ANIMADO
+        // =========================================================================
+        function updateGeometricCanvas(state) {
+            const { rawR1, rawR2, rawR3, canForm, geoStage } = state;
+
+            const svgLineR1 = document.getElementById("svg-line-r1");
+            const svgLabelR1 = document.getElementById("svg-label-r1");
+            const svgGroupR2 = document.getElementById("svg-group-r2");
+            const svgLineR2 = document.getElementById("svg-line-r2");
+            const svgLabelR2 = document.getElementById("svg-label-r2");
+            const svgTipR2 = document.getElementById("svg-tip-r2");
+            const svgGroupR3 = document.getElementById("svg-group-r3");
+            const svgLineR3 = document.getElementById("svg-line-r3");
+            const svgLabelR3 = document.getElementById("svg-label-r3");
+            const svgTipR3 = document.getElementById("svg-tip-r3");
+            const pivotA = document.getElementById("svg-pivot-a");
+            const pivotB = document.getElementById("svg-pivot-b");
+            const arcR2 = document.getElementById("svg-arc-r2");
+            const arcR3 = document.getElementById("svg-arc-r3");
+            const triFill = document.getElementById("svg-triangle-fill");
+            const apexMarker = document.getElementById("svg-apex-marker");
+            const apexRing = document.getElementById("svg-apex-ring");
+            const apexDot = document.getElementById("svg-apex-dot");
+            const geoBadge = document.getElementById("geo-status-badge");
+
+            if (geoStage === "empty") {
+                [svgLineR1, svgLabelR1, svgGroupR2, svgGroupR3, pivotA, pivotB, arcR2, arcR3, apexMarker].forEach(el => el.setAttribute("opacity", "0"));
+                triFill.setAttribute("opacity", "0");
+                geoBadge.textContent = "Aguardando medidas...";
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700";
+                return;
+            }
+
+            // Escala proporcional para caber confortavelmente no viewBox (520x215)
+            const maxSide = Math.max(rawR1, rawR2, rawR3);
+            const sumTwo = Math.max(rawR2 + rawR3, rawR1);
+            const scale = Math.min(210 / maxSide, 340 / sumTwo, 36);
+
+            const len1 = rawR1 * scale;
+            const len2 = rawR2 * scale;
+            const len3 = rawR3 * scale;
+
+            const baseY = 168;
+            const ax = 260 - len1 / 2;
+            const bx = 260 + len1 / 2;
+
+            // Base r1
+            svgLineR1.setAttribute("x1", ax);
+            svgLineR1.setAttribute("y1", baseY);
+            svgLineR1.setAttribute("x2", bx);
+            svgLineR1.setAttribute("y2", baseY);
+            svgLineR1.setAttribute("opacity", "1");
+
+            svgLabelR1.setAttribute("x", 260);
+            svgLabelR1.setAttribute("y", baseY + 21);
+            svgLabelR1.textContent = `r1 = ${rawR1}`;
+            svgLabelR1.setAttribute("opacity", "1");
+
+            pivotA.setAttribute("cx", ax);
+            pivotA.setAttribute("cy", baseY);
+            pivotA.setAttribute("opacity", "1");
+
+            pivotB.setAttribute("cx", bx);
+            pivotB.setAttribute("cy", baseY);
+            pivotB.setAttribute("opacity", "1");
+
+            // Braço r2 (origem em A = (ax, baseY))
+            svgLineR2.setAttribute("x2", len2);
+            svgLabelR2.setAttribute("x", len2 / 2);
+            svgLabelR2.textContent = `r2=${rawR2}`;
+            svgTipR2.setAttribute("cx", len2);
+
+            // Braço r3 (origem em B = (bx, baseY), apontando para a esquerda)
+            svgLineR3.setAttribute("x2", -len3);
+            svgLabelR3.setAttribute("x", -len3 / 2);
+            svgLabelR3.textContent = `r3=${rawR3}`;
+            svgTipR3.setAttribute("cx", -len3);
+
+            // Arcos de compasso
+            arcR2.setAttribute("cx", ax);
+            arcR2.setAttribute("cy", baseY);
+            arcR2.setAttribute("r", len2);
+
+            arcR3.setAttribute("cx", bx);
+            arcR3.setAttribute("cy", baseY);
+            arcR3.setAttribute("r", len3);
+
+            if (geoStage === "r1") {
+                svgGroupR2.setAttribute("opacity", "0");
+                svgGroupR3.setAttribute("opacity", "0");
+                arcR2.setAttribute("opacity", "0");
+                arcR3.setAttribute("opacity", "0");
+                triFill.setAttribute("opacity", "0");
+                apexMarker.setAttribute("opacity", "0");
+                geoBadge.textContent = `Base r1 = ${rawR1} posicionada`;
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30";
+                return;
+            }
+
+            if (geoStage === "r1_r2") {
+                svgGroupR2.setAttribute("opacity", "1");
+                svgGroupR2.setAttribute("transform", `translate(${ax}, ${baseY}) rotate(-68)`);
+                svgGroupR3.setAttribute("opacity", "0");
+                arcR2.setAttribute("opacity", "1");
+                arcR3.setAttribute("opacity", "0");
+                triFill.setAttribute("opacity", "0");
+                apexMarker.setAttribute("opacity", "0");
+                geoBadge.textContent = `Segmento r2 = ${rawR2} articulado`;
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                return;
+            }
+
+            if (geoStage === "open_all") {
+                svgGroupR2.setAttribute("opacity", "1");
+                svgGroupR2.setAttribute("transform", `translate(${ax}, ${baseY}) rotate(-72)`);
+                svgGroupR3.setAttribute("opacity", "1");
+                svgGroupR3.setAttribute("transform", `translate(${bx}, ${baseY}) rotate(72)`);
+                arcR2.setAttribute("opacity", "1");
+                arcR3.setAttribute("opacity", "1");
+                triFill.setAttribute("opacity", "0");
+                apexMarker.setAttribute("opacity", "0");
+                geoBadge.textContent = "Pronto para fechar o triângulo...";
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30";
+                return;
+            }
+
+            // Estágio "closing": calcula os ângulos pela Lei dos Cossenos
+            svgGroupR2.setAttribute("opacity", "1");
+            svgGroupR3.setAttribute("opacity", "1");
+            arcR2.setAttribute("opacity", "1");
+            arcR3.setAttribute("opacity", "1");
+
+            if (canForm) {
+                // Lei dos cossenos: cos(A) = (r1^2 + r2^2 - r3^2) / (2 * r1 * r2)
+                const cosA = (rawR1 * rawR1 + rawR2 * rawR2 - rawR3 * rawR3) / (2 * rawR1 * rawR2);
+                const angleADeg = (Math.acos(Math.max(-1, Math.min(1, cosA))) * 180) / Math.PI;
+
+                const cosB = (rawR1 * rawR1 + rawR3 * rawR3 - rawR2 * rawR2) / (2 * rawR1 * rawR3);
+                const angleBDeg = (Math.acos(Math.max(-1, Math.min(1, cosB))) * 180) / Math.PI;
+
+                svgGroupR2.setAttribute("transform", `translate(${ax}, ${baseY}) rotate(${-angleADeg.toFixed(2)})`);
+                svgGroupR3.setAttribute("transform", `translate(${bx}, ${baseY}) rotate(${angleBDeg.toFixed(2)})`);
+
+                // Coordenadas do vértice superior C
+                const angleARad = (angleADeg * Math.PI) / 180;
+                const cx = ax + len2 * Math.cos(angleARad);
+                const cy = baseY - len2 * Math.sin(angleARad);
+
+                triFill.setAttribute("points", `${ax},${baseY} ${bx},${baseY} ${cx.toFixed(1)},${cy.toFixed(1)}`);
+                triFill.setAttribute("opacity", "1");
+
+                apexRing.setAttribute("cx", cx);
+                apexRing.setAttribute("cy", cy);
+                apexRing.setAttribute("stroke", "#10b981");
+                apexDot.setAttribute("cx", cx);
+                apexDot.setAttribute("cy", cy);
+                apexDot.setAttribute("fill", "#10b981");
+                apexMarker.setAttribute("opacity", "1");
+
+                geoBadge.textContent = "Triângulo fechado com sucesso!";
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+            } else {
+                // Caso inválido: deita os braços quase na horizontal (-8° e +8°) para mostrar a folga ou sobreposição
+                svgGroupR2.setAttribute("transform", `translate(${ax}, ${baseY}) rotate(-8)`);
+                svgGroupR3.setAttribute("transform", `translate(${bx}, ${baseY}) rotate(8)`);
+                triFill.setAttribute("opacity", "0");
+
+                // Marca o ponto médio onde falhou o encontro
+                const tip2X = ax + len2 * Math.cos((-8 * Math.PI) / 180);
+                const tip2Y = baseY + len2 * Math.sin((-8 * Math.PI) / 180);
+                apexRing.setAttribute("cx", tip2X);
+                apexRing.setAttribute("cy", tip2Y);
+                apexRing.setAttribute("stroke", "#f43f5e");
+                apexDot.setAttribute("cx", tip2X);
+                apexDot.setAttribute("cy", tip2Y);
+                apexDot.setAttribute("fill", "#f43f5e");
+                apexMarker.setAttribute("opacity", "1");
+
+                const reason = rawR1 >= rawR2 + rawR3
+                    ? `Falha: r2 + r3 (${rawR2 + rawR3}) não alcança r1 (${rawR1})`
+                    : rawR2 >= rawR1 + rawR3
+                        ? `Falha: r2 (${rawR2}) ultrapassa r1 + r3 (${rawR1 + rawR3})`
+                        : `Falha: r3 (${rawR3}) ultrapassa r1 + r2 (${rawR1 + rawR2})`;
+
+                geoBadge.textContent = reason;
+                geoBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40";
+            }
+        }
+
+        // =========================================================================
+        // 4. CONTROLADOR DA ANIMAÇÃO E EVENTOS
+        // =========================================================================
+        let steps = [];
+        let currentIndex = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        const DOM = {
+            playPauseBtn: document.getElementById("btn-play-pause"),
+            playPauseIcon: document.getElementById("play-pause-icon"),
+            playPauseLabel: document.getElementById("play-pause-label"),
+            prevBtn: document.getElementById("btn-prev"),
+            nextBtn: document.getElementById("btn-next"),
+            resetBtn: document.getElementById("btn-reset"),
+            speedSelect: document.getElementById("speed-select"),
+            segmentsForm: document.getElementById("segments-form"),
+            inputR1: document.getElementById("input-r1"),
+            inputR2: document.getElementById("input-r2"),
+            inputR3: document.getElementById("input-r3"),
+            stepCounter: document.getElementById("step-counter"),
+            stepProgressBar: document.getElementById("step-progress-bar"),
+            breadcrumbContext: document.getElementById("breadcrumb-context"),
+            statusCursorPos: document.getElementById("status-cursor-pos"),
+            headerStatusDot: document.getElementById("header-status-dot"),
+            explainLineNum: document.getElementById("explain-line-num"),
+            explainPhaseTag: document.getElementById("explain-phase-tag"),
+            explainText: document.getElementById("explain-text"),
+            terminalLines: document.getElementById("terminal-lines"),
+            terminalOutput: document.getElementById("terminal-output")
+        };
+
+        function triggerPulse(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove("var-changed");
+            void el.offsetWidth;
+            el.classList.add("var-changed");
+        }
+
+        function renderStep(index) {
+            const step = steps[index];
+            if (!step) return;
+
+            // Destaque no editor
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`code-row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const lnum = document.getElementById(`lnum-${l.num}`);
+                const badge = document.getElementById(`cond-badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-debug-line");
+                    arrow.classList.remove("hidden");
+                    lnum.classList.add("text-amber-300", "font-bold");
+                    lnum.classList.remove("text-[#858585]");
+
+                    if (step.condBadge) {
+                        badge.textContent = step.condBadge.text;
+                        badge.classList.remove("hidden", "bg-emerald-500/20", "text-emerald-300", "border-emerald-500/40", "bg-rose-500/20", "text-rose-300", "border-rose-500/40");
+                        if (step.condBadge.isTrue) {
+                            badge.classList.add("bg-emerald-500/20", "text-emerald-300", "border", "border-emerald-500/40");
+                        } else {
+                            badge.classList.add("bg-rose-500/20", "text-rose-300", "border", "border-rose-500/40");
+                        }
+                    } else {
+                        badge.classList.add("hidden");
+                    }
+                } else {
+                    row.classList.remove("active-debug-line");
+                    arrow.classList.add("hidden");
+                    lnum.classList.remove("text-amber-300", "font-bold");
+                    lnum.classList.add("text-[#858585]");
+                    badge.classList.add("hidden");
+                }
+            });
+
+            DOM.breadcrumbContext.textContent = step.context;
+            DOM.statusCursorPos.textContent = `Ln ${step.line}, Col 1`;
+            DOM.stepCounter.textContent = `${index + 1} / ${steps.length}`;
+            DOM.stepProgressBar.style.width = `${((index + 1) / steps.length) * 100}%`;
+            DOM.prevBtn.disabled = index === 0;
+            DOM.nextBtn.disabled = index === steps.length - 1;
+
+            DOM.explainLineNum.textContent = step.line;
+            DOM.explainPhaseTag.textContent = step.phase;
+            DOM.explainText.textContent = step.explanation;
+
+            // Variáveis na memória
+            const { r1, r2, r3, rawR1, rawR2, rawR3, cond1, cond2, cond3, showInequalities, terminalLogs } = step.state;
+            document.getElementById("val-var-r1").textContent = r1 !== null ? r1 : "—";
+            document.getElementById("val-var-r2").textContent = r2 !== null ? r2 : "—";
+            document.getElementById("val-var-r3").textContent = r3 !== null ? r3 : "—";
+
+            if (step.changedVars.includes("r1")) triggerPulse("card-var-r1");
+            if (step.changedVars.includes("r2")) triggerPulse("card-var-r2");
+            if (step.changedVars.includes("r3")) triggerPulse("card-var-r3");
+
+            // 3 Desigualdades
+            const condItems = [
+                { idx: 1, expr: `${rawR1} < ${+(rawR2 + rawR3).toFixed(2)}`, ok: cond1 },
+                { idx: 2, expr: `${rawR2} < ${+(rawR1 + rawR3).toFixed(2)}`, ok: cond2 },
+                { idx: 3, expr: `${rawR3} < ${+(rawR1 + rawR2).toFixed(2)}`, ok: cond3 }
+            ];
+
+            condItems.forEach((c) => {
+                const exprEl = document.getElementById(`cond-expr-${c.idx}`);
+                const resEl = document.getElementById(`cond-res-${c.idx}`);
+                const boxEl = document.getElementById(`cond-box-${c.idx}`);
+
+                if (showInequalities) {
+                    exprEl.textContent = c.expr;
+                    exprEl.className = "text-zinc-200";
+                    resEl.textContent = c.ok ? "True" : "False";
+                    resEl.className = c.ok
+                        ? "px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300"
+                        : "px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300";
+                    boxEl.className = c.ok
+                        ? "rounded-lg bg-emerald-500/5 border border-emerald-500/30 px-2.5 py-2 flex items-center justify-between text-xs font-mono-code"
+                        : "rounded-lg bg-rose-500/5 border border-rose-500/30 px-2.5 py-2 flex items-center justify-between text-xs font-mono-code";
+                } else {
+                    exprEl.textContent = `r${c.idx} < soma`;
+                    exprEl.className = "text-zinc-500";
+                    resEl.textContent = "—";
+                    resEl.className = "px-1.5 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-500";
+                    boxEl.className = "rounded-lg bg-[#18181c] border border-[#2e2e36] px-2.5 py-2 flex items-center justify-between text-xs font-mono-code";
+                }
+            });
+
+            // Gráfico geométrico
+            updateGeometricCanvas(step.state);
+
+            // Terminal
+            const isFinished = index === steps.length - 1;
+            DOM.terminalLines.innerHTML = terminalLogs.map((line) => {
+                const isHighlight = line.includes("PODEM FORMAR");
+                const colorClass = line.includes("NÃO PODEM")
+                    ? "text-rose-400 font-semibold"
+                    : isHighlight
+                        ? "text-emerald-400 font-semibold"
+                        : "text-[#cccccc]";
+                return `<div class="${colorClass}">${escapeHtml(line)}</div>`;
+            }).join("") + (isFinished
+                ? `<div class="mt-1 text-[#6a9955]">PS C:\\Users\\luizr\\...\\mundo-1&gt; <span class="terminal-cursor"></span></div>`
+                : `<div class="mt-0.5"><span class="terminal-cursor"></span></div>`
+            );
+            DOM.terminalOutput.scrollTop = DOM.terminalOutput.scrollHeight;
+        }
+
+        function stopPlayback() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            DOM.playPauseIcon.textContent = "▶";
+            DOM.playPauseLabel.textContent = "Continuar";
+            DOM.headerStatusDot.classList.remove("animate-pulse", "bg-amber-400");
+            DOM.headerStatusDot.classList.add("bg-zinc-500");
+        }
+
+        function startPlayback() {
+            if (currentIndex >= steps.length - 1) {
+                currentIndex = 0;
+                renderStep(currentIndex);
+            }
+            isPlaying = true;
+            DOM.playPauseIcon.textContent = "⏸";
+            DOM.playPauseLabel.textContent = "Pausar";
+            DOM.headerStatusDot.classList.remove("bg-zinc-500");
+            DOM.headerStatusDot.classList.add("animate-pulse", "bg-amber-400");
+            scheduleNextTick();
+        }
+
+        function scheduleNextTick() {
+            if (!isPlaying) return;
+            if (currentIndex >= steps.length - 1) {
+                stopPlayback();
+                return;
+            }
+            const delay = parseInt(DOM.speedSelect.value, 10);
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIndex < steps.length - 1) {
+                    currentIndex += 1;
+                    renderStep(currentIndex);
+                    scheduleNextTick();
+                } else {
+                    stopPlayback();
+                }
+            }, delay);
+        }
+
+        function initSimulation(r1, r2, r3) {
+            if (timerId) clearTimeout(timerId);
+            DOM.inputR1.value = r1;
+            DOM.inputR2.value = r2;
+            DOM.inputR3.value = r3;
+            steps = generateSteps(r1, r2, r3);
+            currentIndex = 0;
+            renderStep(0);
+            startPlayback();
+        }
+
+        DOM.playPauseBtn.addEventListener("click", () => isPlaying ? stopPlayback() : startPlayback());
+        DOM.prevBtn.addEventListener("click", () => {
+            stopPlayback();
+            if (currentIndex > 0) {
+                currentIndex -= 1;
+                renderStep(currentIndex);
+            }
+        });
+        DOM.nextBtn.addEventListener("click", () => {
+            stopPlayback();
+            if (currentIndex < steps.length - 1) {
+                currentIndex += 1;
+                renderStep(currentIndex);
+            }
+        });
+        DOM.resetBtn.addEventListener("click", () => {
+            initSimulation(parseFloat(DOM.inputR1.value) || 3, parseFloat(DOM.inputR2.value) || 4, parseFloat(DOM.inputR3.value) || 5);
+        });
+        DOM.speedSelect.addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                scheduleNextTick();
+            }
+        });
+
+        DOM.segmentsForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const r1 = Math.max(0.5, Math.min(50, parseFloat(DOM.inputR1.value) || 3));
+            const r2 = Math.max(0.5, Math.min(50, parseFloat(DOM.inputR2.value) || 4));
+            const r3 = Math.max(0.5, Math.min(50, parseFloat(DOM.inputR3.value) || 5));
+            initSimulation(r1, r2, r3);
+        });
+
+        document.querySelectorAll(".preset-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const [a, b, c] = btn.dataset.preset.split(",").map(Number);
+                initSimulation(a, b, c);
+            });
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                DOM.playPauseBtn.click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                DOM.nextBtn.click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                DOM.prevBtn.click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditorLines();
+            initSimulation(3, 4, 5);
+        };
+    </script>
+</body>
+</html>

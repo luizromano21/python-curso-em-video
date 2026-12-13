@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual — ex062.py (Super Progressão Aritmética v3.0)</title>
+    <style>
+        :root {
+            --bg-app: #141414;
+            --bg-editor: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-tab-inactive: #2d2d2d;
+            --bg-panel: #18181b;
+            --bg-card: #222227;
+            --bg-card-inner: #18181c;
+            --border-subtle: #32323a;
+            --border-vscode: #333333;
+            --ruler-color: #6e40c9;
+            --status-blue: #007acc;
+            --text-main: #cccccc;
+            --text-muted: #8b8b8b;
+            --text-bright: #ffffff;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-blue: #38bdf8;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        @media (min-width: 1025px) {
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR DE CONTROLES
+           ========================================================= */
+        .top-bar {
+            background-color: #202024;
+            border-bottom: 1px solid #2e2e34;
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .vscode-logo {
+            width: 19px;
+            height: 19px;
+            color: #3794ff;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            animation: pulseDot 1.3s infinite;
+        }
+
+        .dot-paused {
+            background: #71717a;
+            animation: none;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .controls-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-box {
+            background: #161619;
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a1a1aa;
+        }
+
+        .input-num {
+            background: #242429;
+            color: #ffffff;
+            border: 1px solid #3f3f46;
+            border-radius: 5px;
+            padding: 3px 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            width: 48px;
+            outline: none;
+            user-select: text;
+        }
+
+        .input-extras {
+            background: #242429;
+            color: #ffffff;
+            border: 1px solid #3f3f46;
+            border-radius: 5px;
+            padding: 3px 7px;
+            font-size: 11.5px;
+            font-weight: 600;
+            width: 78px;
+            outline: none;
+            user-select: text;
+        }
+
+        .input-num:focus,
+        .input-extras:focus {
+            border-color: var(--accent-amber);
+        }
+
+        .btn {
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #e4e4e7;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #35353b;
+            border-color: #52525b;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-preset.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #fbbf24;
+            border-color: #fde68a;
+        }
+
+        select.select-dark {
+            background: #27272a;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 4px 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select.select-dark:focus {
+            border-color: #fbbf24;
+        }
+
+        /* =========================================================
+           LAYOUT PRINCIPAL (SPLIT SCREEN 50% / 50%)
+           ========================================================= */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           PAINEL ESQUERDO — EDITOR VS CODE DARK+
+           ========================================================= */
+        .editor-pane {
+            background-color: var(--bg-editor);
+            border-right: 1px solid var(--border-vscode);
+            display: flex;
+            flex-direction: column;
+            min-height: 450px;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            height: 34px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #1e1e1e;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            height: 100%;
+            padding: 0 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #969696;
+            background: var(--bg-tab-inactive);
+            border-right: 1px solid #252526;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: var(--bg-editor);
+            color: #ffffff;
+            border-top: 2px solid var(--status-blue);
+        }
+
+        .py-icon {
+            color: #519aba;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .git-m {
+            color: #e2c08d;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .breadcrumb-bar {
+            height: 24px;
+            background: var(--bg-editor);
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .breadcrumb-ctx {
+            color: var(--accent-amber);
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-bar {
+            width: 42px;
+            background: var(--bg-activity);
+            border-right: 1px solid #252526;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            gap: 18px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .activity-icon.active {
+            color: #ffffff;
+        }
+
+        .activity-debug {
+            padding: 6px;
+            border-radius: 6px;
+            background: #252526;
+            color: var(--accent-amber);
+            display: flex;
+        }
+
+        .code-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            padding: 12px 0;
+            font-size: 12.5px;
+            line-height: 1.66;
+        }
+
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.3rem + 88ch);
+            width: 1px;
+            background-color: var(--ruler-color);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .code-lines-wrapper {
+            min-width: 720px;
+        }
+
+        .code-row {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            transition: background-color 0.14s ease;
+        }
+
+        .code-row.active-line {
+            background-color: rgba(255, 204, 0, 0.15);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        .gutter-arrow {
+            width: 16px;
+            color: var(--accent-amber);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .gutter-num {
+            width: 26px;
+            text-align: right;
+            padding-right: 12px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .code-row.active-line .gutter-num {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .code-text {
+            white-space: pre;
+            color: #d4d4d4;
+        }
+
+        /* Syntax Highlighting VS Code Dark+ */
+        .tok-comment { color: #6a9955; }
+        .tok-kw { color: #c586c0; }
+        .tok-fn { color: #dcdcaa; }
+        .tok-str { color: #ce9178; }
+        .tok-num { color: #b5cea8; }
+        .tok-builtin { color: #569cd6; }
+
+        .inline-badge {
+            margin-left: 12px;
+            padding: 1px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .badge-true {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+        }
+
+        .badge-false {
+            background: rgba(248, 113, 113, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+
+        /* =========================================================
+           PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL
+           ========================================================= */
+        .runtime-pane {
+            background-color: var(--bg-panel);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .progress-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 6px;
+            background: #2e2e36;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 10px 13px;
+            flex-shrink: 0;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Tag diferenciando Laço Externo vs Laço Interno */
+        .scope-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #d4d4d8;
+        }
+
+        .scope-outer {
+            background: rgba(192, 132, 252, 0.16);
+            border-color: rgba(192, 132, 252, 0.45);
+            color: #e9d5ff;
+        }
+
+        .scope-inner {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+        }
+
+        .scope-init {
+            background: rgba(251, 191, 36, 0.16);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: #fde047;
+        }
+
+        .scope-done {
+            background: rgba(52, 211, 153, 0.16);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+        }
+
+        .explain-text {
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #f4f4f5;
+        }
+
+        /* Grade das 6 Variáveis na Memória */
+        .vars-grid-6 {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 7px;
+        }
+
+        @media (max-width: 720px) {
+            .vars-grid-6 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .var-box {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 7px 8px;
+            transition: all 0.25s ease;
+        }
+
+        @keyframes pulseCard {
+            0% { transform: scale(1); border-color: #fbbf24; box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+            50% { transform: scale(1.04); border-color: #fde047; box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse-change {
+            animation: pulseCard 0.42s ease-out;
+        }
+
+        .var-name {
+            font-size: 10.5px;
+            color: #9cdcfe;
+        }
+
+        .var-val {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .var-hint {
+            font-size: 9.5px;
+            color: #71717a;
+            margin-top: 1px;
+        }
+
+        /* Visualização Gráfica da Progressão Aritmética */
+        .inner-meter {
+            background: #16161a;
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 7px 10px;
+            margin-bottom: 9px;
+        }
+
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        .meter-bar-bg {
+            height: 7px;
+            background: #27272f;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .meter-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .pa-stream {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            max-height: 132px;
+            overflow-y: auto;
+            padding: 2px;
+        }
+
+        @keyframes popTerm {
+            0% { transform: scale(0.75); opacity: 0.2; }
+            65% { transform: scale(1.07); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .term-card {
+            border-radius: 8px;
+            padding: 5px 8px;
+            min-width: 52px;
+            text-align: center;
+            border: 1px solid;
+            animation: popTerm 0.28s ease-out;
+        }
+
+        /* Cores por Lote / Rodada */
+        .batch-0 {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.42);
+            color: #e0f2fe;
+        }
+        .batch-0 .t-idx { color: #7dd3fc; }
+
+        .batch-1 {
+            background: rgba(52, 211, 153, 0.14);
+            border-color: rgba(52, 211, 153, 0.42);
+            color: #d1fae5;
+        }
+        .batch-1 .t-idx { color: #6ee7b7; }
+
+        .batch-2 {
+            background: rgba(192, 132, 252, 0.15);
+            border-color: rgba(192, 132, 252, 0.45);
+            color: #f3e8ff;
+        }
+        .batch-2 .t-idx { color: #d8b4fe; }
+
+        .batch-3 {
+            background: rgba(251, 191, 36, 0.15);
+            border-color: rgba(251, 191, 36, 0.45);
+            color: #fef3c7;
+        }
+        .batch-3 .t-idx { color: #fde047; }
+
+        .t-idx {
+            font-size: 9.5px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .t-val {
+            font-size: 13.5px;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .t-step {
+            font-size: 9px;
+            opacity: 0.75;
+        }
+
+        .pause-pill {
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(251, 191, 36, 0.18);
+            border: 1px dashed rgba(251, 191, 36, 0.55);
+            color: #fde047;
+            font-size: 10.5px;
+            font-weight: 800;
+            animation: popTerm 0.28s ease-out;
+        }
+
+        .fim-pill {
+            padding: 4px 9px;
+            border-radius: 6px;
+            background: rgba(52, 211, 153, 0.2);
+            border: 1px solid rgba(52, 211, 153, 0.55);
+            color: #6ee7b7;
+            font-size: 10.5px;
+            font-weight: 800;
+        }
+
+        /* Terminal Integrado VS Code */
+        .terminal-card {
+            background: #181818;
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 120px;
+        }
+
+        .terminal-header {
+            height: 27px;
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid #333333;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .terminal-tabs {
+            display: flex;
+            gap: 14px;
+            color: #888888;
+        }
+
+        .terminal-tabs span.active {
+            color: #ffffff;
+            font-weight: 700;
+            border-bottom: 1px solid var(--status-blue);
+            padding: 4px 0;
+        }
+
+        .terminal-body {
+            padding: 9px 12px;
+            font-size: 11.5px;
+            line-height: 1.5;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .term-prompt {
+            color: #6a9955;
+            margin-bottom: 3px;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 13px;
+            background: #cccccc;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* =========================================================
+           BARRA DE STATUS INFERIOR VS CODE
+           ========================================================= */
+        .status-bar {
+            height: 24px;
+            background-color: var(--status-blue);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         1. BARRA SUPERIOR DE CONTROLES
+         ===================================================================== -->
+    <header class="top-bar">
+        <div class="title-group">
+            <svg class="vscode-logo" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+            </svg>
+            <div class="app-title">
+                <span>ex062.py — Super Progressão Aritmética v3.0 | Mundo 2</span>
+                <span class="badge-live">
+                    <span class="dot-pulse" id="status-dot"></span>
+                    <span id="status-badge-text">AO VIVO</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="controls-cluster">
+            <!-- Parâmetros da PA -->
+            <form id="pa-form" class="control-box">
+                <label for="input-primeiro" class="control-label">Primeiro:</label>
+                <input id="input-primeiro" type="number" value="2" class="input-num mono" title="Primeiro termo">
+
+                <label for="input-razao" class="control-label">Razão:</label>
+                <input id="input-razao" type="number" value="3" class="input-num mono" title="Razão da PA">
+
+                <label for="input-extras" class="control-label">Extras (mais):</label>
+                <input id="input-extras" type="text" value="5, 3, 0" class="input-extras mono" placeholder="5, 3, 0" title="Pedidos extras separados por vírgula">
+
+                <button type="submit" class="btn">Executar</button>
+            </form>
+
+            <!-- Cenários Prontos -->
+            <div class="control-box">
+                <button type="button" class="btn btn-preset active" data-p="2" data-r="3" data-e="5, 3, 0">Clássica (2, +3 | 5, 3, 0)</button>
+                <button type="button" class="btn btn-preset" data-p="50" data-r="-5" data-e="4, 0">Decrescente (50, -5 | 4, 0)</button>
+                <button type="button" class="btn btn-preset" data-p="10" data-r="10" data-e="0">Sem extras (10, +10 | 0)</button>
+            </div>
+
+            <!-- Controles de Reprodução -->
+            <div class="control-box">
+                <button type="button" id="btn-play-pause" class="btn btn-primary" title="Espaço">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pausar</span>
+                </button>
+                <button type="button" id="btn-prev" class="btn" title="Seta Esquerda (←)">◀ Anterior</button>
+                <button type="button" id="btn-next" class="btn" title="Seta Direita (→)">Próxima ▶</button>
+                <button type="button" id="btn-reset" class="btn" title="Reiniciar">↺ Reiniciar</button>
+                <select id="speed-select" class="select-dark" title="Velocidade da animação">
+                    <option value="850">Normal</option>
+                    <option value="260" selected>Rápido</option>
+                    <option value="jump">Salto até PAUSA</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. ÁREA PRINCIPAL SPLIT-SCREEN
+         ===================================================================== -->
+    <main class="main-grid">
+
+        <!-- PAINEL ESQUERDO — EDITOR VS CODE DARK+ -->
+        <section class="editor-pane">
+            <div class="editor-tabs">
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex060.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex061.py</span>
+                </div>
+                <div class="tab active">
+                    <span class="py-icon">PY</span>
+                    <span>ex062.py</span>
+                    <span class="git-m">M</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex063.py</span>
+                </div>
+            </div>
+
+            <div class="breadcrumb-bar">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="py-icon">PY</span>
+                <span style="color:#cccccc;">ex062.py</span>
+                <span>›</span>
+                <span class="breadcrumb-ctx mono" id="breadcrumb-context">Entrada de Dados</span>
+            </div>
+
+            <div class="editor-body">
+                <!-- Activity Bar lateral -->
+                <div class="activity-bar">
+                    <svg class="activity-icon active" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                        <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                    </svg>
+                    <div class="activity-debug">
+                        <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código Python exato (21 linhas) -->
+                <div class="code-scroll mono" id="code-scroll">
+                    <div class="ruler-88" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div class="code-lines-wrapper" id="code-lines"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL -->
+        <section class="runtime-pane">
+
+            <!-- Barra de Progresso -->
+            <div class="progress-strip">
+                <span>Passo <strong id="step-counter" class="mono" style="color:#fff;">1 / 1</strong></span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span class="mono" style="color:#a1a1aa; font-size:10.5px;">Espaço: Play/Pause | ← →: Passo</span>
+            </div>
+
+            <!-- Card 1: Explicação Didática da Linha Atual -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" style="color:#fbbf24;">
+                        ● O que esta linha faz agora (Linha <span id="explain-line">4</span>)
+                    </span>
+                    <span class="scope-badge scope-init" id="scope-badge">Inicialização</span>
+                </div>
+                <p class="explain-text" id="explain-text">Carregando simulação...</p>
+            </div>
+
+            <!-- Card 2: Grade das 6 Variáveis na Memória -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Variáveis na Memória (RAM)</span>
+                    <span style="font-size:10.5px; color:#71717a;">Controle dos dois laços <code class="mono">while</code></span>
+                </div>
+                <div class="vars-grid-6">
+                    <div class="var-box" id="vbox-primeiro">
+                        <div class="var-name mono">primeiro</div>
+                        <div class="var-val mono" id="vval-primeiro" style="color:#38bdf8;">—</div>
+                        <div class="var-hint">Início fixo</div>
+                    </div>
+                    <div class="var-box" id="vbox-razao">
+                        <div class="var-name mono">razao</div>
+                        <div class="var-val mono" id="vval-razao" style="color:#38bdf8;">—</div>
+                        <div class="var-hint">Salto da PA</div>
+                    </div>
+                    <div class="var-box" id="vbox-termo">
+                        <div class="var-name mono">termo</div>
+                        <div class="var-val mono" id="vval-termo" style="color:#34d399;">—</div>
+                        <div class="var-hint">Valor atual</div>
+                    </div>
+                    <div class="var-box" id="vbox-cont">
+                        <div class="var-name mono">cont</div>
+                        <div class="var-val mono" id="vval-cont" style="color:#fbbf24;">—</div>
+                        <div class="var-hint">Termo nº</div>
+                    </div>
+                    <div class="var-box" id="vbox-total">
+                        <div class="var-name mono">total</div>
+                        <div class="var-val mono" id="vval-total" style="color:#c084fc;">—</div>
+                        <div class="var-hint">Teto atual</div>
+                    </div>
+                    <div class="var-box" id="vbox-mais">
+                        <div class="var-name mono">mais</div>
+                        <div class="var-val mono" id="vval-mais" style="color:#f472b6;">—</div>
+                        <div class="var-hint">Pedido extra</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Visualização Gráfica da Progressão Aritmética -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Progressão Aritmética em Blocos (Lotes por Pedido)</span>
+                    <span class="scope-badge" id="pa-batch-tag">Lote 0 (Inicial)</span>
+                </div>
+
+                <!-- Medidor do Laço Interno: cont vs total -->
+                <div class="inner-meter">
+                    <div class="meter-labels mono">
+                        <span>Laço Interno: <strong style="color:#fbbf24;">cont</strong> (<span id="meter-cont">1</span>) até o teto <strong style="color:#c084fc;">total</strong> (<span id="meter-total">0</span>)</span>
+                        <span id="meter-status" style="color:#7dd3fc;">Aguardando...</span>
+                    </div>
+                    <div class="meter-bar-bg">
+                        <div class="meter-bar-fill" id="meter-bar-fill"></div>
+                    </div>
+                </div>
+
+                <!-- Sequência de Blocos Gerados -->
+                <div class="pa-stream mono" id="pa-stream">
+                    <span style="font-size:11.5px; color:#71717a;">Os termos aparecerão aqui conforme o laço interno executa...</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Terminal Integrado VS Code -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-tabs">
+                        <span>PROBLEMAS</span>
+                        <span>SAÍDA</span>
+                        <span class="active">TERMINAL</span>
+                    </div>
+                    <span class="mono" style="color:#888888; font-size:10px;">Python 3.15 — powershell</span>
+                </div>
+                <div class="terminal-body mono" id="terminal-body">
+                    <div class="term-prompt">PS C:\Users\luizr\...\mundo-2&gt; python ex062.py</div>
+                    <div id="terminal-lines"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         3. BARRA DE STATUS INFERIOR VS CODE
+         ===================================================================== -->
+    <footer class="status-bar">
+        <div class="status-group">
+            <span style="font-weight:600;">⎇ main*</span>
+            <span>⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="status-group">
+            <span id="status-cursor">Ln 4, Col 1</span>
+            <span>Espaços: 4</span>
+            <span>UTF-8</span>
+            <span>{} Python</span>
+            <span style="font-weight:600;">Python 3.15</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-2/ex062.py (21 LINHAS)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Melhore o ex061, perguntando para o usuário se ele quer mostrar mais alguns termos.", type: "comment" },
+            { num: 2,  text: "# O programa encerra quando ele disser que quer mostrar 0 termos.", type: "comment" },
+            { num: 3,  text: "", type: "blank" },
+            { num: 4,  text: "primeiro = int(input('Primeiro termo: '))", type: "code" },
+            { num: 5,  text: "razao = int(input('Razão da PA: '))", type: "code" },
+            { num: 6,  text: "termo = primeiro", type: "code" },
+            { num: 7,  text: "cont = 1", type: "code" },
+            { num: 8,  text: "total = 0", type: "code" },
+            { num: 9,  text: "mais = 10", type: "code" },
+            { num: 10, text: "", type: "blank" },
+            { num: 11, text: "while mais != 0:", type: "code" },
+            { num: 12, text: "    total += mais", type: "code" },
+            { num: 13, text: "    while cont <= total:", type: "code" },
+            { num: 14, text: "        print(f'{termo} --> ', end='')", type: "code" },
+            { num: 15, text: "        termo += razao", type: "code" },
+            { num: 16, text: "        cont += 1", type: "code" },
+            { num: 17, text: "    print('PAUSA')", type: "code" },
+            { num: 18, text: "    mais = int(input('Quantos termos você quer mostrar a mais? '))", type: "code" },
+            { num: 19, text: "", type: "blank" },
+            { num: 20, text: "print(f'Progressão finalizada com {total} termos mostrados.')", type: "code" },
+            { num: 21, text: "", type: "blank" }
+        ];
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightLine(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="tok-comment">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            let html = escapeHtml(lineObj.text);
+
+            // Strings simples e f-strings
+            html = html.replace(/(f?'[^']*')/g, (match) => {
+                if (match.startsWith("f'")) {
+                    const inner = match.slice(2, -1).replace(/(\{[^}]+\})/g, '<span class="tok-builtin">$1</span>');
+                    return `<span class="tok-builtin">f</span><span class="tok-str">'${inner}'</span>`;
+                }
+                return `<span class="tok-str">${match}</span>`;
+            });
+
+            // Palavras-chave
+            html = html.replace(/\b(while)\b/g, '<span class="tok-kw">$1</span>');
+
+            // Funções built-in
+            html = html.replace(/\b(int|input|print)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+
+            // Números fora de tags HTML
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="tok-num">$1</span>');
+
+            return html;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div class="code-row" id="row-${line.num}">
+                    <span class="gutter-arrow" id="arrow-${line.num}"></span>
+                    <span class="gutter-num">${line.num}</span>
+                    <span class="code-text">${highlightLine(line)}</span>
+                    <span class="inline-badge" id="badge-${line.num}" style="display:none;"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. MOTOR DE EXECUÇÃO PASSO A PASSO (LAÇOS WHILE ANINHADOS)
+        // =========================================================================
+        function parseExtras(rawStr) {
+            const nums = rawStr
+                .split(",")
+                .map((s) => parseInt(s.trim(), 10))
+                .filter((n) => !isNaN(n) && n >= 0 && n <= 25);
+
+            // Garante que termina com 0 para encerrar o laço externo
+            const cleaned = [];
+            for (const n of nums) {
+                if (n === 0) {
+                    cleaned.push(0);
+                    break;
+                }
+                cleaned.push(n);
+            }
+            if (cleaned.length === 0 || cleaned[cleaned.length - 1] !== 0) {
+                cleaned.push(0);
+            }
+            return cleaned;
+        }
+
+        function buildExecutionSteps(primeiroVal, razaoVal, extrasQueue) {
+            const steps = [];
+            // Cada item do terminal é uma linha completa para simular end='' fielmente
+            const termLines = [];
+            let currentStreamLine = "";
+
+            let primeiro = null;
+            let razao = null;
+            let termo = null;
+            let cont = null;
+            let total = null;
+            let mais = null;
+            let batchIndex = 0;
+            let finished = false;
+
+            // Lista de itens visuais no stream: { type: 'term', idx, val, batch, stepStr } | { type: 'pause' } | { type: 'fim' }
+            const streamItems = [];
+
+            const getRenderedLogs = () => {
+                const copy = [...termLines];
+                if (currentStreamLine.length > 0) {
+                    copy.push(currentStreamLine);
+                }
+                return copy;
+            };
+
+            const snap = (line, scopeType, scopeLabel, context, explanation, condBadge = null, changed = [], isPauseStop = false) => {
+                steps.push({
+                    line,
+                    scopeType,
+                    scopeLabel,
+                    context,
+                    explanation,
+                    condBadge,
+                    changed,
+                    isPauseStop,
+                    state: {
+                        primeiro,
+                        razao,
+                        termo,
+                        cont,
+                        total,
+                        mais,
+                        batchIndex,
+                        finished,
+                        streamItems: streamItems.map((it) => ({ ...it })),
+                        logs: getRenderedLogs()
+                    }
+                });
+            };
+
+            // Linha 4: primeiro
+            primeiro = primeiroVal;
+            termLines.push(`Primeiro termo: ${primeiro}`);
+            snap(4, "init", "Inicialização", "Leitura do primeiro termo", `Lê o valor inicial da progressão (${primeiro}) e armazena na variável primeiro.`, null, ["primeiro"]);
+
+            // Linha 5: razao
+            razao = razaoVal;
+            termLines.push(`Razão da PA: ${razao}`);
+            snap(5, "init", "Inicialização", "Leitura da razão", `Lê a razão da PA (${razao >= 0 ? "+" + razao : razao}), que será somada a cada termo seguinte.`, null, ["razao"]);
+
+            // Linha 6: termo = primeiro
+            termo = primeiro;
+            snap(6, "init", "Inicialização", "termo = primeiro", `Copia o valor de primeiro (${primeiro}) para a variável termo, que vai caminhar pela sequência.`, null, ["termo"]);
+
+            // Linha 7: cont = 1
+            cont = 1;
+            snap(7, "init", "Inicialização", "cont = 1", "Inicia o contador global de termos exibidos em cont = 1.", null, ["cont"]);
+
+            // Linha 8: total = 0
+            total = 0;
+            snap(8, "init", "Inicialização", "total = 0", "Inicia total = 0. Essa variável funcionará como o teto acumulado de termos que o laço interno deve alcançar.", null, ["total"]);
+
+            // Linha 9: mais = 10
+            mais = 10;
+            snap(9, "init", "Inicialização", "mais = 10", "Define mais = 10 para que a primeira execução do laço externo já mostre os 10 termos iniciais da PA.", null, ["mais"]);
+
+            let extraCursor = 0;
+
+            // Laço Externo: while mais != 0:
+            while (true) {
+                const condOuter = mais !== 0;
+                snap(
+                    11,
+                    "outer",
+                    "Laço Externo (while mais != 0)",
+                    `Testando mais != 0 (${mais})`,
+                    condOuter
+                        ? `Avalia a condição do laço externo: mais (${mais}) != 0 é True! Entra para mostrar mais ${mais} termo(s).`
+                        : `Avalia a condição do laço externo: mais (${mais}) != 0 é False! O usuário pediu 0 termos extras — sai do laço externo e vai para a linha 20.`,
+                    { text: `${mais} != 0 → ${condOuter ? "True" : "False"}`, isTrue: condOuter }
+                );
+
+                if (!condOuter) {
+                    break;
+                }
+
+                // Linha 12: total += mais
+                const totalAnterior = total;
+                total += mais;
+                snap(
+                    12,
+                    "outer",
+                    "Laço Externo (while mais != 0)",
+                    `total += ${mais} → ${total}`,
+                    `Atualiza o teto acumulado de termos: total (${totalAnterior}) + mais (${mais}) = ${total}. O laço interno agora vai rodar enquanto cont <= ${total}.`,
+                    null,
+                    ["total"]
+                );
+
+                // Laço Interno: while cont <= total:
+                while (true) {
+                    const condInner = cont <= total;
+                    snap(
+                        13,
+                        "inner",
+                        "Laço Interno (while cont <= total)",
+                        `Testando cont (${cont}) <= total (${total})`,
+                        condInner
+                            ? `Avalia o laço interno: cont (${cont}) <= total (${total}) é True! Ainda faltam termos neste lote — entra na linha 14.`
+                            : `Avalia o laço interno: cont (${cont}) <= total (${total}) é False! Todos os ${total} termos deste lote já foram exibidos — sai para a linha 17.`,
+                        { text: `${cont} <= ${total} → ${condInner ? "True" : "False"}`, isTrue: condInner }
+                    );
+
+                    if (!condInner) {
+                        break;
+                    }
+
+                    // Linha 14: print(f'{termo} --> ', end='')
+                    currentStreamLine += `${termo} --> `;
+                    streamItems.push({
+                        type: "term",
+                        idx: cont,
+                        val: termo,
+                        batch: batchIndex,
+                        stepStr: cont === 1 ? "início" : (razao >= 0 ? `+${razao}` : `${razao}`)
+                    });
+                    snap(
+                        14,
+                        "inner",
+                        "Laço Interno (while cont <= total)",
+                        `Imprime termo #${cont}: ${termo}`,
+                        `Imprime '${termo} --> ' na mesma linha (por causa do end='') e registra o ${cont}º bloco da progressão.`
+                    );
+
+                    // Linha 15: termo += razao
+                    const termoAnt = termo;
+                    termo += razao;
+                    snap(
+                        15,
+                        "inner",
+                        "Laço Interno (while cont <= total)",
+                        `termo += ${razao} → ${termo}`,
+                        `Calcula o próximo número da PA somando a razão: ${termoAnt} + (${razao}) = ${termo}.`,
+                        null,
+                        ["termo"]
+                    );
+
+                    // Linha 16: cont += 1
+                    cont += 1;
+                    snap(
+                        16,
+                        "inner",
+                        "Laço Interno (while cont <= total)",
+                        `cont += 1 → ${cont}`,
+                        `Incrementa o contador cont para ${cont} e retorna ao topo do laço interno (linha 13) para testar se cont <= ${total}.`,
+                        null,
+                        ["cont"]
+                    );
+                }
+
+                // Linha 17: print('PAUSA')
+                currentStreamLine += "PAUSA";
+                termLines.push(currentStreamLine);
+                currentStreamLine = "";
+                streamItems.push({ type: "pause" });
+                snap(
+                    17,
+                    "outer",
+                    "Laço Externo (while mais != 0)",
+                    "print('PAUSA')",
+                    `Saiu do laço interno e imprime 'PAUSA' encerrando a linha atual no terminal. Até aqui foram mostrados ${total} termos.`,
+                    null,
+                    [],
+                    true
+                );
+
+                // Linha 18: mais = int(input(...))
+                const nextMais = extraCursor < extrasQueue.length ? extrasQueue[extraCursor] : 0;
+                extraCursor += 1;
+                mais = nextMais;
+                termLines.push(`Quantos termos você quer mostrar a mais? ${mais}`);
+                snap(
+                    18,
+                    "outer",
+                    "Laço Externo (while mais != 0)",
+                    `mais = ${mais}`,
+                    mais > 0
+                        ? `O usuário pediu mais ${mais} termo(s) (mais = ${mais}). Volta para a linha 11 para testar se mais != 0.`
+                        : `O usuário digitou 0 (mais = 0). Volta para a linha 11, onde 0 != 0 será False e encerrará o programa.`,
+                    null,
+                    ["mais"],
+                    true
+                );
+
+                if (mais > 0) {
+                    batchIndex += 1;
+                }
+            }
+
+            // Linha 20: Finalização
+            finished = true;
+            streamItems.push({ type: "fim" });
+            termLines.push(`Progressão finalizada com ${total} termos mostrados.`);
+            snap(
+                20,
+                "done",
+                "Encerramento",
+                `Total: ${total} termos mostrados`,
+                `Executa a linha final fora dos laços e exibe o resumo: 'Progressão finalizada com ${total} termos mostrados.'`
+            );
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. ATUALIZAÇÃO VISUAL DA INTERFACE
+        // =========================================================================
+        let steps = [];
+        let currentIdx = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        function pulseVar(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove("pulse-change");
+            void el.offsetWidth;
+            el.classList.add("pulse-change");
+        }
+
+        function renderStep(idx) {
+            const step = steps[idx];
+            if (!step) return;
+
+            // 1. Editor VS Code
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const badge = document.getElementById(`badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-line");
+                    arrow.textContent = "➤";
+                    if (step.condBadge) {
+                        badge.style.display = "inline-block";
+                        badge.textContent = step.condBadge.text;
+                        badge.className = `inline-badge ${step.condBadge.isTrue ? "badge-true" : "badge-false"}`;
+                    } else {
+                        badge.style.display = "none";
+                    }
+                } else {
+                    row.classList.remove("active-line");
+                    arrow.textContent = "";
+                    badge.style.display = "none";
+                }
+            });
+
+            // 2. Breadcrumb, Status Bar e Progresso
+            document.getElementById("breadcrumb-context").textContent = step.context;
+            document.getElementById("status-cursor").textContent = `Ln ${step.line}, Col 1`;
+            document.getElementById("step-counter").textContent = `${idx + 1} / ${steps.length}`;
+            document.getElementById("progress-fill").style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            document.getElementById("btn-prev").disabled = idx === 0;
+            document.getElementById("btn-next").disabled = idx === steps.length - 1;
+
+            // 3. Card de Explicação + Badge de Escopo (Externo vs Interno)
+            document.getElementById("explain-line").textContent = step.line;
+            document.getElementById("explain-text").textContent = step.explanation;
+
+            const scopeEl = document.getElementById("scope-badge");
+            scopeEl.textContent = step.scopeLabel;
+            scopeEl.className = "scope-badge";
+            if (step.scopeType === "outer") scopeEl.classList.add("scope-outer");
+            else if (step.scopeType === "inner") scopeEl.classList.add("scope-inner");
+            else if (step.scopeType === "done") scopeEl.classList.add("scope-done");
+            else scopeEl.classList.add("scope-init");
+
+            // 4. Grade das 6 Variáveis
+            const { primeiro, razao, termo, cont, total, mais, batchIndex, finished, streamItems, logs } = step.state;
+
+            document.getElementById("vval-primeiro").textContent = primeiro !== null ? primeiro : "—";
+            document.getElementById("vval-razao").textContent = razao !== null ? (razao >= 0 ? `+${razao}` : razao) : "—";
+            document.getElementById("vval-termo").textContent = termo !== null ? termo : "—";
+            document.getElementById("vval-cont").textContent = cont !== null ? cont : "—";
+            document.getElementById("vval-total").textContent = total !== null ? total : "—";
+            document.getElementById("vval-mais").textContent = mais !== null ? mais : "—";
+
+            step.changed.forEach((vName) => pulseVar(`vbox-${vName}`));
+
+            // 5. Medidor do Laço Interno e Blocos da PA
+            const shownCount = cont !== null ? Math.max(0, cont - 1) : 0;
+            const targetTotal = total !== null ? total : 0;
+
+            document.getElementById("meter-cont").textContent = cont !== null ? cont : "—";
+            document.getElementById("meter-total").textContent = targetTotal;
+
+            const pctInner = targetTotal > 0 ? Math.min(100, Math.round((shownCount / targetTotal) * 100)) : 0;
+            document.getElementById("meter-bar-fill").style.width = `${pctInner}%`;
+
+            const meterStatus = document.getElementById("meter-status");
+            if (finished) {
+                meterStatus.textContent = `Concluído (${targetTotal} termos)`;
+                meterStatus.style.color = "#6ee7b7";
+            } else if (targetTotal === 0) {
+                meterStatus.textContent = "Aguardando total += mais";
+                meterStatus.style.color = "#a1a1aa";
+            } else if (cont <= targetTotal) {
+                meterStatus.textContent = `${shownCount} de ${targetTotal} exibidos`;
+                meterStatus.style.color = "#7dd3fc";
+            } else {
+                meterStatus.textContent = `Lote completo (${targetTotal}/${targetTotal})`;
+                meterStatus.style.color = "#fde047";
+            }
+
+            const batchTag = document.getElementById("pa-batch-tag");
+            batchTag.textContent = batchIndex === 0
+                ? "Lote Inicial (10 termos)"
+                : `Lote Extra #${batchIndex} (+${mais > 0 ? mais : "encerrando"})`;
+
+            const streamEl = document.getElementById("pa-stream");
+            if (streamItems.length === 0) {
+                streamEl.innerHTML = `<span style="font-size:11.5px; color:#71717a;">Os termos aparecerão aqui conforme o laço interno executa...</span>`;
+            } else {
+                streamEl.innerHTML = streamItems.map((item) => {
+                    if (item.type === "pause") {
+                        return `<span class="pause-pill">PAUSA</span>`;
+                    }
+                    if (item.type === "fim") {
+                        return `<span class="fim-pill">FIM (${targetTotal})</span>`;
+                    }
+                    const batchCls = `batch-${item.batch % 4}`;
+                    return `
+                        <div class="term-card ${batchCls}">
+                            <div class="t-idx">#${item.idx}</div>
+                            <div class="t-val">${item.val}</div>
+                            <div class="t-step">${item.stepStr}</div>
+                        </div>
+                    `;
+                }).join("");
+                streamEl.scrollTop = streamEl.scrollHeight;
+            }
+
+            // 6. Terminal Integrado
+            const isLast = idx === steps.length - 1;
+            const termHtml = logs.map((line) => {
+                let color = "#cccccc";
+                if (line.includes("Progressão finalizada")) color = "#34d399";
+                else if (line.includes("Quantos termos")) color = "#38bdf8";
+                else if (line.includes("-->")) color = "#e4e4e7";
+                return `<div style="color:${color}; font-weight:${line.includes('Progressão finalizada') ? '700' : '400'};">${escapeHtml(line)}</div>`;
+            }).join("");
+
+            document.getElementById("terminal-lines").innerHTML = termHtml + (isLast
+                ? `<div class="term-prompt" style="margin-top:4px;">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="cursor-blink"></span></div>`
+                : `<div style="margin-top:2px;"><span class="cursor-blink"></span></div>`
+            );
+            const termBody = document.getElementById("terminal-body");
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER E INTERAÇÕES
+        // =========================================================================
+        function stopTimer() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            document.getElementById("play-icon").textContent = "▶";
+            document.getElementById("play-label").textContent = "Continuar";
+            document.getElementById("status-dot").classList.add("dot-paused");
+            document.getElementById("status-badge-text").textContent = "PAUSADO";
+        }
+
+        function startTimer() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+                renderStep(0);
+            }
+            isPlaying = true;
+            document.getElementById("play-icon").textContent = "⏸";
+            document.getElementById("play-label").textContent = "Pausar";
+            document.getElementById("status-dot").classList.remove("dot-paused");
+            document.getElementById("status-badge-text").textContent = "AO VIVO";
+            tick();
+        }
+
+        function tick() {
+            if (!isPlaying) return;
+            if (currentIdx >= steps.length - 1) {
+                stopTimer();
+                return;
+            }
+            const mode = document.getElementById("speed-select").value;
+            let delay = parseInt(mode, 10);
+
+            if (mode === "jump") {
+                const nextStep = steps[currentIdx + 1];
+                delay = (nextStep && nextStep.isPauseStop) ? 950 : 35;
+            }
+
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIdx < steps.length - 1) {
+                    currentIdx += 1;
+                    renderStep(currentIdx);
+                    tick();
+                } else {
+                    stopTimer();
+                }
+            }, delay);
+        }
+
+        function startSimulation(p, r, extrasStr) {
+            if (timerId) clearTimeout(timerId);
+            const extrasArr = parseExtras(extrasStr);
+            const normalizedExtras = extrasArr.join(", ");
+
+            document.getElementById("input-primeiro").value = p;
+            document.getElementById("input-razao").value = r;
+            document.getElementById("input-extras").value = normalizedExtras;
+
+            document.querySelectorAll(".btn-preset").forEach((btn) => {
+                const match = parseInt(btn.dataset.p, 10) === p
+                    && parseInt(btn.dataset.r, 10) === r
+                    && btn.dataset.e === normalizedExtras;
+                btn.classList.toggle("active", match);
+            });
+
+            steps = buildExecutionSteps(p, r, extrasArr);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        document.getElementById("pa-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const p = parseInt(document.getElementById("input-primeiro").value, 10) || 0;
+            const r = parseInt(document.getElementById("input-razao").value, 10) || 1;
+            const ex = document.getElementById("input-extras").value || "0";
+            startSimulation(p, r, ex);
+        });
+
+        document.querySelectorAll(".btn-preset").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                startSimulation(
+                    parseInt(btn.dataset.p, 10),
+                    parseInt(btn.dataset.r, 10),
+                    btn.dataset.e
+                );
+            });
+        });
+
+        document.getElementById("btn-play-pause").addEventListener("click", () => {
+            isPlaying ? stopTimer() : startTimer();
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx > 0) {
+                currentIdx -= 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx < steps.length - 1) {
+                currentIdx += 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            const p = parseInt(document.getElementById("input-primeiro").value, 10) || 2;
+            const r = parseInt(document.getElementById("input-razao").value, 10) || 3;
+            const ex = document.getElementById("input-extras").value || "5, 3, 0";
+            startSimulation(p, r, ex);
+        });
+
+        document.getElementById("speed-select").addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                tick();
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.getElementById("btn-play-pause").click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                document.getElementById("btn-next").click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                document.getElementById("btn-prev").click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditor();
+            startSimulation(2, 3, "5, 3, 0");
+        };
+    </script>
+</body>
+</html>

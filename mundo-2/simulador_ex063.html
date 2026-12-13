@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual — ex063.py (Sequência de Fibonacci v1.0)</title>
+    <style>
+        :root {
+            --bg-app: #141414;
+            --bg-editor: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-tab-inactive: #2d2d2d;
+            --bg-panel: #18181b;
+            --bg-card: #222227;
+            --bg-card-inner: #18181c;
+            --border-subtle: #32323a;
+            --border-vscode: #333333;
+            --ruler-color: #6e40c9;
+            --status-blue: #007acc;
+            --text-main: #cccccc;
+            --text-muted: #8b8b8b;
+            --text-bright: #ffffff;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-blue: #38bdf8;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        @media (min-width: 1025px) {
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR DE CONTROLES
+           ========================================================= */
+        .top-bar {
+            background-color: #202024;
+            border-bottom: 1px solid #2e2e34;
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .vscode-logo {
+            width: 19px;
+            height: 19px;
+            color: #3794ff;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            animation: pulseDot 1.3s infinite;
+        }
+
+        .dot-paused {
+            background: #71717a;
+            animation: none;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .controls-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-box {
+            background: #161619;
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a1a1aa;
+        }
+
+        .input-num {
+            background: #242429;
+            color: #ffffff;
+            border: 1px solid #3f3f46;
+            border-radius: 5px;
+            padding: 3px 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            width: 52px;
+            outline: none;
+            user-select: text;
+        }
+
+        .input-num:focus {
+            border-color: var(--accent-amber);
+        }
+
+        .btn {
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #e4e4e7;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #35353b;
+            border-color: #52525b;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-preset.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #fbbf24;
+            border-color: #fde68a;
+        }
+
+        select.select-dark {
+            background: #27272a;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 4px 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select.select-dark:focus {
+            border-color: #fbbf24;
+        }
+
+        /* =========================================================
+           LAYOUT PRINCIPAL (SPLIT SCREEN 50% / 50%)
+           ========================================================= */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           PAINEL ESQUERDO — EDITOR VS CODE DARK+
+           ========================================================= */
+        .editor-pane {
+            background-color: var(--bg-editor);
+            border-right: 1px solid var(--border-vscode);
+            display: flex;
+            flex-direction: column;
+            min-height: 420px;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            height: 34px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #1e1e1e;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            height: 100%;
+            padding: 0 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #969696;
+            background: var(--bg-tab-inactive);
+            border-right: 1px solid #252526;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: var(--bg-editor);
+            color: #ffffff;
+            border-top: 2px solid var(--status-blue);
+        }
+
+        .py-icon {
+            color: #519aba;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .git-m {
+            color: #e2c08d;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .breadcrumb-bar {
+            height: 24px;
+            background: var(--bg-editor);
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .breadcrumb-ctx {
+            color: var(--accent-amber);
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-bar {
+            width: 42px;
+            background: var(--bg-activity);
+            border-right: 1px solid #252526;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            gap: 18px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .activity-icon.active {
+            color: #ffffff;
+        }
+
+        .activity-debug {
+            padding: 6px;
+            border-radius: 6px;
+            background: #252526;
+            color: var(--accent-amber);
+            display: flex;
+        }
+
+        .code-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            padding: 14px 0;
+            font-size: 13px;
+            line-height: 1.72;
+        }
+
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.3rem + 88ch);
+            width: 1px;
+            background-color: var(--ruler-color);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .code-lines-wrapper {
+            min-width: 720px;
+        }
+
+        .code-row {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            transition: background-color 0.14s ease;
+        }
+
+        .code-row.active-line {
+            background-color: rgba(255, 204, 0, 0.15);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        .gutter-arrow {
+            width: 16px;
+            color: var(--accent-amber);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .gutter-num {
+            width: 26px;
+            text-align: right;
+            padding-right: 12px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .code-row.active-line .gutter-num {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .code-text {
+            white-space: pre;
+            color: #d4d4d4;
+        }
+
+        /* Syntax Highlighting VS Code Dark+ */
+        .tok-comment { color: #6a9955; }
+        .tok-kw { color: #c586c0; }
+        .tok-fn { color: #dcdcaa; }
+        .tok-str { color: #ce9178; }
+        .tok-num { color: #b5cea8; }
+        .tok-builtin { color: #569cd6; }
+
+        .inline-badge {
+            margin-left: 12px;
+            padding: 1px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .badge-true {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+        }
+
+        .badge-false {
+            background: rgba(248, 113, 113, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+
+        /* =========================================================
+           PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL
+           ========================================================= */
+        .runtime-pane {
+            background-color: var(--bg-panel);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .progress-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 6px;
+            background: #2e2e36;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 10px 13px;
+            flex-shrink: 0;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .phase-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #d4d4d8;
+        }
+
+        .phase-init {
+            background: rgba(251, 191, 36, 0.16);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: #fde047;
+        }
+
+        .phase-sum {
+            background: rgba(52, 211, 153, 0.16);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+        }
+
+        .phase-slide {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+        }
+
+        .phase-done {
+            background: rgba(192, 132, 252, 0.16);
+            border-color: rgba(192, 132, 252, 0.45);
+            color: #e9d5ff;
+        }
+
+        .explain-text {
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #f4f4f5;
+        }
+
+        /* Grade das 5 Variáveis na Memória */
+        .vars-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        @media (max-width: 640px) {
+            .vars-grid-5 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .var-box {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 7px 9px;
+            transition: all 0.25s ease;
+        }
+
+        @keyframes pulseCard {
+            0% { transform: scale(1); border-color: #fbbf24; box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+            50% { transform: scale(1.04); border-color: #fde047; box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse-change {
+            animation: pulseCard 0.42s ease-out;
+        }
+
+        .var-name {
+            font-size: 11px;
+            color: #9cdcfe;
+        }
+
+        .var-val {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .var-hint {
+            font-size: 9.5px;
+            color: #71717a;
+            margin-top: 1px;
+        }
+
+        /* =========================================================
+           JANELA DESLIZANTE DE FIBONACCI (t1, t2, t3)
+           ========================================================= */
+        .formula-banner {
+            background: #151519;
+            border: 1px solid #2e2e38;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .formula-expr {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #f4f4f5;
+        }
+
+        .formula-legend {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10.5px;
+        }
+
+        .leg-pill {
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-weight: 700;
+        }
+
+        .leg-t1 {
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+
+        .leg-t2 {
+            background: rgba(251, 146, 60, 0.16);
+            color: #fdba74;
+            border: 1px solid rgba(251, 146, 60, 0.45);
+        }
+
+        .leg-t3 {
+            background: rgba(52, 211, 153, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+
+        .fib-track-scroll {
+            overflow-x: auto;
+            padding: 4px 2px 6px;
+        }
+
+        .fib-track {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            min-height: 92px;
+        }
+
+        @keyframes popBlock {
+            0% { transform: scale(0.75); opacity: 0.2; }
+            65% { transform: scale(1.07); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .fib-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 58px;
+            flex-shrink: 0;
+        }
+
+        .fib-node.is-new {
+            animation: popBlock 0.34s ease-out;
+        }
+
+        .fib-box {
+            width: 58px;
+            height: 54px;
+            border-radius: 9px;
+            background: #18181d;
+            border: 2px solid #2e2e38;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+        }
+
+        .fib-box.role-t1 {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+        }
+
+        .fib-box.role-t2 {
+            border-color: #fb923c;
+            background: rgba(251, 146, 60, 0.14);
+            box-shadow: 0 0 12px rgba(251, 146, 60, 0.18);
+        }
+
+        .fib-box.role-t3 {
+            border-color: #34d399;
+            background: rgba(52, 211, 153, 0.16);
+            box-shadow: 0 0 14px rgba(52, 211, 153, 0.22);
+        }
+
+        .fib-box.role-placeholder {
+            border-style: dashed;
+            border-color: #32323d;
+            background: #141418;
+            opacity: 0.45;
+        }
+
+        .fib-pos {
+            font-size: 9.5px;
+            color: #71717a;
+            line-height: 1.1;
+        }
+
+        .fib-val {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.3;
+        }
+
+        .pointer-tag {
+            margin-top: 5px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            transition: all 0.22s ease;
+        }
+
+        .ptr-t1 {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+            border: 1px solid #38bdf8;
+        }
+
+        .ptr-t2 {
+            background: rgba(251, 146, 60, 0.2);
+            color: #fdba74;
+            border: 1px solid #fb923c;
+        }
+
+        .ptr-t3 {
+            background: rgba(52, 211, 153, 0.2);
+            color: #6ee7b7;
+            border: 1px solid #34d399;
+        }
+
+        .ptr-empty {
+            height: 21px;
+        }
+
+        /* Terminal Integrado VS Code */
+        .terminal-card {
+            background: #181818;
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 120px;
+        }
+
+        .terminal-header {
+            height: 27px;
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid #333333;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .terminal-tabs {
+            display: flex;
+            gap: 14px;
+            color: #888888;
+        }
+
+        .terminal-tabs span.active {
+            color: #ffffff;
+            font-weight: 700;
+            border-bottom: 1px solid var(--status-blue);
+            padding: 4px 0;
+        }
+
+        .terminal-body {
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .term-prompt {
+            color: #6a9955;
+            margin-bottom: 4px;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            background: #cccccc;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* =========================================================
+           BARRA DE STATUS INFERIOR VS CODE
+           ========================================================= */
+        .status-bar {
+            height: 24px;
+            background-color: var(--status-blue);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         1. BARRA SUPERIOR DE CONTROLES
+         ===================================================================== -->
+    <header class="top-bar">
+        <div class="title-group">
+            <svg class="vscode-logo" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+            </svg>
+            <div class="app-title">
+                <span>ex063.py — Sequência de Fibonacci v1.0 | Mundo 2</span>
+                <span class="badge-live">
+                    <span class="dot-pulse" id="status-dot"></span>
+                    <span id="status-badge-text">AO VIVO</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="controls-cluster">
+            <!-- Campo Numérico n -->
+            <form id="fib-form" class="control-box">
+                <label for="input-n" class="control-label">Quantos termos (n):</label>
+                <input id="input-n" type="number" min="2" max="15" value="8" class="input-num mono">
+                <button type="submit" class="btn">Aplicar / Reiniciar</button>
+            </form>
+
+            <!-- Cenários Rápidos -->
+            <div class="control-box">
+                <button type="button" class="btn btn-preset active" data-n="8">8 termos (Padrão)</button>
+                <button type="button" class="btn btn-preset" data-n="5">5 termos</button>
+                <button type="button" class="btn btn-preset" data-n="12">12 termos</button>
+                <button type="button" class="btn btn-preset" data-n="2">2 termos (Sem laço)</button>
+            </div>
+
+            <!-- Controles de Reprodução -->
+            <div class="control-box">
+                <button type="button" id="btn-play-pause" class="btn btn-primary" title="Espaço">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pausar</span>
+                </button>
+                <button type="button" id="btn-prev" class="btn" title="Seta Esquerda (←)">◀ Anterior</button>
+                <button type="button" id="btn-next" class="btn" title="Seta Direita (→)">Próxima ▶</button>
+                <button type="button" id="btn-reset" class="btn" title="Reiniciar">↺ Reiniciar</button>
+                <select id="speed-select" class="select-dark" title="Velocidade da animação">
+                    <option value="1250">Lento</option>
+                    <option value="650" selected>Normal</option>
+                    <option value="250">Rápido</option>
+                    <option value="term">Salto por Termo</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. ÁREA PRINCIPAL SPLIT-SCREEN
+         ===================================================================== -->
+    <main class="main-grid">
+
+        <!-- PAINEL ESQUERDO — EDITOR VS CODE DARK+ -->
+        <section class="editor-pane">
+            <div class="editor-tabs">
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex061.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex062.py</span>
+                </div>
+                <div class="tab active">
+                    <span class="py-icon">PY</span>
+                    <span>ex063.py</span>
+                    <span class="git-m">M</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex064.py</span>
+                </div>
+            </div>
+
+            <div class="breadcrumb-bar">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="py-icon">PY</span>
+                <span style="color:#cccccc;">ex063.py</span>
+                <span>›</span>
+                <span class="breadcrumb-ctx mono" id="breadcrumb-context">Entrada de Dados</span>
+            </div>
+
+            <div class="editor-body">
+                <!-- Activity Bar lateral -->
+                <div class="activity-bar">
+                    <svg class="activity-icon active" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                        <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                    </svg>
+                    <div class="activity-debug">
+                        <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código Python exato (16 linhas) -->
+                <div class="code-scroll mono" id="code-scroll">
+                    <div class="ruler-88" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div class="code-lines-wrapper" id="code-lines"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DIREITO — EXECUÇÃO NA PRÁTICA -->
+        <section class="runtime-pane">
+
+            <!-- Barra de Progresso -->
+            <div class="progress-strip">
+                <span>Passo <strong id="step-counter" class="mono" style="color:#fff;">1 / 1</strong></span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span class="mono" style="color:#a1a1aa; font-size:10.5px;">Espaço: Play/Pause | ← →: Passo</span>
+            </div>
+
+            <!-- 1. Cartão de Explicação Didática -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" style="color:#fbbf24;">
+                        ● Execução na Prática — Linha <span id="explain-line">4</span>
+                    </span>
+                    <span class="phase-badge phase-init" id="phase-badge">Inicialização</span>
+                </div>
+                <p class="explain-text" id="explain-text">Carregando simulação...</p>
+            </div>
+
+            <!-- 2. Painel de Variáveis na Memória (5 Cartões) -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Variáveis na Memória (RAM)</span>
+                    <span style="font-size:10.5px; color:#71717a;">Destaque piscante a cada atualização</span>
+                </div>
+                <div class="vars-grid-5">
+                    <div class="var-box" id="vbox-n">
+                        <div class="var-name mono">n</div>
+                        <div class="var-val mono" id="vval-n" style="color:#e4e4e7;">—</div>
+                        <div class="var-hint">Total desejado</div>
+                    </div>
+                    <div class="var-box" id="vbox-t1">
+                        <div class="var-name mono" style="color:#7dd3fc;">t1</div>
+                        <div class="var-val mono" id="vval-t1" style="color:#38bdf8;">—</div>
+                        <div class="var-hint">1º anterior</div>
+                    </div>
+                    <div class="var-box" id="vbox-t2">
+                        <div class="var-name mono" style="color:#fdba74;">t2</div>
+                        <div class="var-val mono" id="vval-t2" style="color:#fb923c;">—</div>
+                        <div class="var-hint">2º anterior</div>
+                    </div>
+                    <div class="var-box" id="vbox-t3">
+                        <div class="var-name mono" style="color:#6ee7b7;">t3</div>
+                        <div class="var-val mono" id="vval-t3" style="color:#34d399;">—</div>
+                        <div class="var-hint">Soma atual</div>
+                    </div>
+                    <div class="var-box" id="vbox-cont">
+                        <div class="var-name mono" style="color:#fde047;">cont</div>
+                        <div class="var-val mono" id="vval-cont" style="color:#fbbf24;">—</div>
+                        <div class="var-hint">Termo nº</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Visualizador da Janela Deslizante de Fibonacci -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Janela Deslizante de Fibonacci (<code class="mono" style="text-transform:none; color:#9cdcfe;">t1, t2, t3</code>)</span>
+                    <div class="formula-legend mono">
+                        <span class="leg-pill leg-t1">▲ t1</span>
+                        <span class="leg-pill leg-t2">▲ t2</span>
+                        <span class="leg-pill leg-t3">▲ t3</span>
+                    </div>
+                </div>
+
+                <!-- Caixa de Fórmula Dinâmica -->
+                <div class="formula-banner mono">
+                    <span class="formula-expr" id="formula-expr">Aguardando inicialização de t1 e t2...</span>
+                    <span id="term-progress-tag" style="font-size:11px; color:#a1a1aa;">0 / 8 termos</span>
+                </div>
+
+                <!-- Trilha Horizontal de Blocos + Ponteiros -->
+                <div class="fib-track-scroll" id="fib-track-scroll">
+                    <div class="fib-track mono" id="fib-track"></div>
+                </div>
+            </div>
+
+            <!-- 4. Terminal Integrado VS Code -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-tabs">
+                        <span>PROBLEMAS</span>
+                        <span>SAÍDA</span>
+                        <span class="active">TERMINAL</span>
+                    </div>
+                    <span class="mono" style="color:#888888; font-size:10px;">Python 3.15 — powershell</span>
+                </div>
+                <div class="terminal-body mono" id="terminal-body">
+                    <div class="term-prompt">PS C:\Users\luizr\...\mundo-2&gt; python ex063.py</div>
+                    <div id="terminal-lines"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         3. BARRA DE STATUS INFERIOR VS CODE
+         ===================================================================== -->
+    <footer class="status-bar">
+        <div class="status-group">
+            <span style="font-weight:600;">⎇ main*</span>
+            <span>⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="status-group">
+            <span id="status-cursor">Ln 4, Col 1</span>
+            <span>Espaços: 4</span>
+            <span>UTF-8</span>
+            <span>{} Python</span>
+            <span style="font-weight:600;">Python 3.15</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-2/ex063.py (16 LINHAS)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Escreva um programa que leia um número n inteiro qualquer", type: "comment" },
+            { num: 2,  text: "# e mostre na tela os primeiros elementos de uma sequência de Fibonacci.", type: "comment" },
+            { num: 3,  text: "", type: "blank" },
+            { num: 4,  text: "n = int(input('Quantos termos você quer mostrar? '))", type: "code" },
+            { num: 5,  text: "t1 = 0", type: "code" },
+            { num: 6,  text: "t2 = 1", type: "code" },
+            { num: 7,  text: "print(f'{t1} --> {t2}', end='')", type: "code" },
+            { num: 8,  text: "cont = 3", type: "code" },
+            { num: 9,  text: "while cont <= n:", type: "code" },
+            { num: 10, text: "    t3 = t1 + t2", type: "code" },
+            { num: 11, text: "    print(f' --> {t3}', end='')", type: "code" },
+            { num: 12, text: "    t1 = t2", type: "code" },
+            { num: 13, text: "    t2 = t3", type: "code" },
+            { num: 14, text: "    cont += 1", type: "code" },
+            { num: 15, text: "print(' --> FIM')", type: "code" },
+            { num: 16, text: "", type: "blank" }
+        ];
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightLine(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="tok-comment">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            let html = escapeHtml(lineObj.text);
+
+            // Strings simples e f-strings
+            html = html.replace(/(f?'[^']*')/g, (match) => {
+                if (match.startsWith("f'")) {
+                    const inner = match.slice(2, -1).replace(/(\{[^}]+\})/g, '<span class="tok-builtin">$1</span>');
+                    return `<span class="tok-builtin">f</span><span class="tok-str">'${inner}'</span>`;
+                }
+                return `<span class="tok-str">${match}</span>`;
+            });
+
+            // Palavras-chave
+            html = html.replace(/\b(while)\b/g, '<span class="tok-kw">$1</span>');
+
+            // Funções built-in
+            html = html.replace(/\b(int|input|print)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+
+            // Números fora de tags HTML
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="tok-num">$1</span>');
+
+            return html;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div class="code-row" id="row-${line.num}">
+                    <span class="gutter-arrow" id="arrow-${line.num}"></span>
+                    <span class="gutter-num">${line.num}</span>
+                    <span class="code-text">${highlightLine(line)}</span>
+                    <span class="inline-badge" id="badge-${line.num}" style="display:none;"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. MOTOR DE EXECUÇÃO PASSO A PASSO (FIBONACCI + JANELA DESLIZANTE)
+        // =========================================================================
+        function buildExecutionSteps(nTarget) {
+            const steps = [];
+            const promptLine = `Quantos termos você quer mostrar? ${nTarget}`;
+            let outputStream = "";
+
+            let n = null;
+            let t1 = null;
+            let t2 = null;
+            let t3 = null;
+            let cont = null;
+
+            // Array com os valores já gerados na sequência
+            const sequence = [];
+            // Índices dos ponteiros sobre o array sequence
+            let ptrT1 = null;
+            let ptrT2 = null;
+            let ptrT3 = null;
+            let newlyCreatedIdx = null;
+
+            const snap = (line, phaseType, phaseLabel, context, explanation, formulaText, condBadge = null, changed = [], isTermBoundary = false) => {
+                steps.push({
+                    line,
+                    phaseType,
+                    phaseLabel,
+                    context,
+                    explanation,
+                    formulaText,
+                    condBadge,
+                    changed,
+                    isTermBoundary,
+                    state: {
+                        n,
+                        nTarget,
+                        t1,
+                        t2,
+                        t3,
+                        cont,
+                        sequence: [...sequence],
+                        ptrT1,
+                        ptrT2,
+                        ptrT3,
+                        newlyCreatedIdx,
+                        promptLine,
+                        outputStream
+                    }
+                });
+                newlyCreatedIdx = null;
+            };
+
+            // Linha 4: n = int(input(...))
+            n = nTarget;
+            snap(
+                4,
+                "init",
+                "Entrada de Dados",
+                `n = ${n}`,
+                `Lê a quantidade total de termos desejados pelo usuário (${n}) e armazena na variável n.`,
+                `Meta definida: gerar os primeiros n = ${n} termos`,
+                null,
+                ["n"]
+            );
+
+            // Linha 5: t1 = 0
+            t1 = 0;
+            sequence.push(0);
+            ptrT1 = 0;
+            newlyCreatedIdx = 0;
+            snap(
+                5,
+                "init",
+                "Inicialização",
+                "t1 = 0",
+                "Define o primeiro termo fixo da sequência de Fibonacci: t1 = 0, posicionando o ponteiro azul no índice [0].",
+                "Inicialização: t1 ← 0 (1º termo)",
+                null,
+                ["t1"]
+            );
+
+            // Linha 6: t2 = 1
+            t2 = 1;
+            sequence.push(1);
+            ptrT2 = 1;
+            newlyCreatedIdx = 1;
+            snap(
+                6,
+                "init",
+                "Inicialização",
+                "t2 = 1",
+                "Define o segundo termo fixo da sequência: t2 = 1, posicionando o ponteiro laranja no índice [1].",
+                "Inicialização: t1 = 0 | t2 ← 1 (2º termo)",
+                null,
+                ["t2"]
+            );
+
+            // Linha 7: print(f'{t1} --> {t2}', end='')
+            outputStream = `${t1} --> ${t2}`;
+            snap(
+                7,
+                "init",
+                "Saída Inicial",
+                "print(f'{t1} --> {t2}', end='')",
+                "Exibe os dois primeiros termos ('0 --> 1') no terminal sem quebrar a linha, graças ao parâmetro end=''.",
+                "Termos base exibidos: 0 --> 1",
+                null,
+                [],
+                true
+            );
+
+            // Linha 8: cont = 3
+            cont = 3;
+            snap(
+                8,
+                "init",
+                "Contador",
+                "cont = 3",
+                "Como os 2 primeiros termos já foram mostrados, inicia o contador em cont = 3 para calcular a partir do 3º termo.",
+                "Próximo termo a calcular: posição #3 (cont = 3)",
+                null,
+                ["cont"]
+            );
+
+            // Laço while cont <= n: (Linhas 9 a 14)
+            while (true) {
+                const keepGoing = cont <= n;
+                snap(
+                    9,
+                    "init",
+                    "Condição do Laço",
+                    `while cont (${cont}) <= n (${n})`,
+                    keepGoing
+                        ? `Testa se cont (${cont}) <= n (${n}): Verdadeiro! Entra no laço para calcular o ${cont}º termo da sequência.`
+                        : `Testa se cont (${cont}) <= n (${n}): Falso! Todos os ${n} termos solicitados já foram gerados — sai do laço para a linha 15.`,
+                    keepGoing
+                        ? `Laço ativo: calculando termo #${cont} de ${n}`
+                        : `Laço encerrado: cont (${cont}) ultrapassou n (${n})`,
+                    { text: `${cont} <= ${n} → ${keepGoing ? "True" : "False"}`, isTrue: keepGoing }
+                );
+
+                if (!keepGoing) {
+                    break;
+                }
+
+                // Linha 10: t3 = t1 + t2
+                t3 = t1 + t2;
+                sequence.push(t3);
+                ptrT3 = sequence.length - 1;
+                newlyCreatedIdx = ptrT3;
+                snap(
+                    10,
+                    "sum",
+                    "Cálculo do Próximo Termo",
+                    `t3 = ${t1} + ${t2} → ${t3}`,
+                    `Soma os dois termos apontados por t1 (${t1}) e t2 (${t2}), gerando o novo termo t3 = ${t3} na posição #${cont}.`,
+                    `Soma: t1 (${t1}) + t2 (${t2}) = t3 (${t3})`,
+                    null,
+                    ["t3"]
+                );
+
+                // Linha 11: print(f' --> {t3}', end='')
+                outputStream += ` --> ${t3}`;
+                snap(
+                    11,
+                    "sum",
+                    "Impressão Contínua",
+                    `print(' --> ${t3}', end='')`,
+                    `Concatena ' --> ${t3}' na mesma linha do terminal usando end=''.`,
+                    `Exibindo t3 (${t3}) na sequência`,
+                    null,
+                    [],
+                    true
+                );
+
+                // Linha 12: t1 = t2 (Desliza primeiro ponteiro)
+                const antigoT1 = t1;
+                t1 = t2;
+                ptrT1 = ptrT2;
+                snap(
+                    12,
+                    "slide",
+                    "Deslizando Ponteiros (1/2)",
+                    `t1 = t2 (${t1})`,
+                    `Prepara a próxima volta: t1 deixa o valor antigo (${antigoT1}) e desliza uma casa para a direita, assumindo o valor de t2 (${t1}).`,
+                    `Deslizando ponteiros: t1 ← ${t1} (antigo t2) | t2 = ${t2}`,
+                    null,
+                    ["t1"]
+                );
+
+                // Linha 13: t2 = t3 (Desliza segundo ponteiro)
+                const antigoT2 = t2;
+                t2 = t3;
+                ptrT2 = ptrT3;
+                ptrT3 = null;
+                snap(
+                    13,
+                    "slide",
+                    "Deslizando Ponteiros (2/2)",
+                    `t2 = t3 (${t2})`,
+                    `Conclui o deslizamento da janela: t2 deixa ${antigoT2} e assume o valor recém-calculado de t3 (${t2}). Agora t1 (${t1}) e t2 (${t2}) estão prontos para a próxima soma!`,
+                    `Janela pronta: t1 = ${t1} | t2 ← ${t2} (antigo t3)`,
+                    null,
+                    ["t2"]
+                );
+
+                // Linha 14: cont += 1
+                cont += 1;
+                snap(
+                    14,
+                    "init",
+                    "Incremento do Contador",
+                    `cont += 1 → ${cont}`,
+                    `Incrementa o contador para cont = ${cont} e retorna ao cabeçalho do while (linha 9) para verificar se ainda faltam termos.`,
+                    `Contador atualizado: cont = ${cont}`,
+                    null,
+                    ["cont"]
+                );
+            }
+
+            // Linha 15: print(' --> FIM')
+            outputStream += " --> FIM";
+            snap(
+                15,
+                "done",
+                "Encerramento",
+                "print(' --> FIM')",
+                `Fora do laço while, imprime ' --> FIM' com quebra de linha padrão, concluindo os ${n} primeiros elementos de Fibonacci.`,
+                `Sequência concluída com ${n} termos!`,
+                null,
+                [],
+                true
+            );
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. ATUALIZAÇÃO VISUAL DA INTERFACE
+        // =========================================================================
+        let steps = [];
+        let currentIdx = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        function pulseVar(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove("pulse-change");
+            void el.offsetWidth;
+            el.classList.add("pulse-change");
+        }
+
+        function renderStep(idx) {
+            const step = steps[idx];
+            if (!step) return;
+
+            // 1. Editor VS Code
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const badge = document.getElementById(`badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-line");
+                    arrow.textContent = "➤";
+                    if (step.condBadge) {
+                        badge.style.display = "inline-block";
+                        badge.textContent = step.condBadge.text;
+                        badge.className = `inline-badge ${step.condBadge.isTrue ? "badge-true" : "badge-false"}`;
+                    } else {
+                        badge.style.display = "none";
+                    }
+                } else {
+                    row.classList.remove("active-line");
+                    arrow.textContent = "";
+                    badge.style.display = "none";
+                }
+            });
+
+            // 2. Breadcrumb, Status Bar e Progresso
+            document.getElementById("breadcrumb-context").textContent = step.context;
+            document.getElementById("status-cursor").textContent = `Ln ${step.line}, Col 1`;
+            document.getElementById("step-counter").textContent = `${idx + 1} / ${steps.length}`;
+            document.getElementById("progress-fill").style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            document.getElementById("btn-prev").disabled = idx === 0;
+            document.getElementById("btn-next").disabled = idx === steps.length - 1;
+
+            // 3. Explicação Didática
+            document.getElementById("explain-line").textContent = step.line;
+            document.getElementById("explain-text").textContent = step.explanation;
+
+            const phaseEl = document.getElementById("phase-badge");
+            phaseEl.textContent = step.phaseLabel;
+            phaseEl.className = `phase-badge phase-${step.phaseType}`;
+
+            // 4. Variáveis na Memória (5 cartões)
+            const { n, nTarget, t1, t2, t3, cont, sequence, ptrT1, ptrT2, ptrT3, newlyCreatedIdx, promptLine, outputStream } = step.state;
+
+            document.getElementById("vval-n").textContent = n !== null ? n : "—";
+            document.getElementById("vval-t1").textContent = t1 !== null ? t1 : "—";
+            document.getElementById("vval-t2").textContent = t2 !== null ? t2 : "—";
+            document.getElementById("vval-t3").textContent = t3 !== null ? t3 : "—";
+            document.getElementById("vval-cont").textContent = cont !== null ? cont : "—";
+
+            step.changed.forEach((vName) => pulseVar(`vbox-${vName}`));
+
+            // 5. Visualizador da Janela Deslizante de Fibonacci
+            document.getElementById("formula-expr").textContent = step.formulaText;
+            document.getElementById("term-progress-tag").textContent = `${sequence.length} / ${nTarget} termos`;
+
+            const trackEl = document.getElementById("fib-track");
+            const nodesHtml = [];
+
+            for (let i = 0; i < nTarget; i++) {
+                const hasVal = i < sequence.length;
+                const val = hasVal ? sequence[i] : "·";
+                const isNew = newlyCreatedIdx === i;
+
+                let boxRole = "";
+                let ptrHtml = `<div class="ptr-empty"></div>`;
+
+                if (ptrT3 === i) {
+                    boxRole = "role-t3";
+                    ptrHtml = `<span class="pointer-tag ptr-t3">▲ t3</span>`;
+                } else if (ptrT2 === i) {
+                    boxRole = "role-t2";
+                    ptrHtml = `<span class="pointer-tag ptr-t2">▲ t2</span>`;
+                } else if (ptrT1 === i) {
+                    boxRole = "role-t1";
+                    ptrHtml = `<span class="pointer-tag ptr-t1">▲ t1</span>`;
+                } else if (!hasVal) {
+                    boxRole = "role-placeholder";
+                }
+
+                nodesHtml.push(`
+                    <div class="fib-node ${isNew ? "is-new" : ""}">
+                        <div class="fib-box ${boxRole}">
+                            <span class="fib-pos">#${i + 1}</span>
+                            <span class="fib-val">${val}</span>
+                        </div>
+                        ${ptrHtml}
+                    </div>
+                `);
+            }
+
+            trackEl.innerHTML = nodesHtml.join("");
+
+            // Mantém o bloco mais recente visível no scroll horizontal
+            if (sequence.length > 0) {
+                const scrollContainer = document.getElementById("fib-track-scroll");
+                const targetX = Math.max(0, (sequence.length - 4) * 66);
+                scrollContainer.scrollTo({ left: targetX, behavior: "smooth" });
+            }
+
+            // 6. Terminal Integrado VS Code
+            const isFinished = idx === steps.length - 1;
+            let styledOutput = escapeHtml(outputStream);
+            styledOutput = styledOutput.replace(/(--&gt;)/g, '<span style="color:#6b7280;">$1</span>');
+            styledOutput = styledOutput.replace(/(FIM)/g, '<span style="color:#34d399; font-weight:700;">$1</span>');
+
+            document.getElementById("terminal-lines").innerHTML = `
+                <div style="color:#cccccc;">${escapeHtml(promptLine)}</div>
+                <div style="color:#e4e4e7; margin-top:2px; word-break:break-word;">
+                    ${styledOutput}${!isFinished ? '<span class="cursor-blink" style="margin-left:3px;"></span>' : ''}
+                </div>
+                ${isFinished ? '<div class="term-prompt" style="margin-top:6px;">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="cursor-blink"></span></div>' : ''}
+            `;
+            const termBody = document.getElementById("terminal-body");
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER E INTERAÇÕES
+        // =========================================================================
+        function stopTimer() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            document.getElementById("play-icon").textContent = "▶";
+            document.getElementById("play-label").textContent = "Continuar";
+            document.getElementById("status-dot").classList.add("dot-paused");
+            document.getElementById("status-badge-text").textContent = "PAUSADO";
+        }
+
+        function startTimer() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+                renderStep(0);
+            }
+            isPlaying = true;
+            document.getElementById("play-icon").textContent = "⏸";
+            document.getElementById("play-label").textContent = "Pausar";
+            document.getElementById("status-dot").classList.remove("dot-paused");
+            document.getElementById("status-badge-text").textContent = "AO VIVO";
+            tick();
+        }
+
+        function tick() {
+            if (!isPlaying) return;
+            if (currentIdx >= steps.length - 1) {
+                stopTimer();
+                return;
+            }
+
+            const mode = document.getElementById("speed-select").value;
+            let delay = parseInt(mode, 10);
+
+            if (mode === "term") {
+                const nextStep = steps[currentIdx + 1];
+                delay = (nextStep && nextStep.isTermBoundary) ? 850 : 65;
+            }
+
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIdx < steps.length - 1) {
+                    currentIdx += 1;
+                    renderStep(currentIdx);
+                    tick();
+                } else {
+                    stopTimer();
+                }
+            }, delay);
+        }
+
+        function startSimulation(nVal) {
+            if (timerId) clearTimeout(timerId);
+            const safeN = Math.max(2, Math.min(15, parseInt(nVal, 10) || 8));
+            document.getElementById("input-n").value = safeN;
+
+            document.querySelectorAll(".btn-preset").forEach((btn) => {
+                btn.classList.toggle("active", parseInt(btn.dataset.n, 10) === safeN);
+            });
+
+            steps = buildExecutionSteps(safeN);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        document.getElementById("fib-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            startSimulation(document.getElementById("input-n").value);
+        });
+
+        document.querySelectorAll(".btn-preset").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                startSimulation(btn.dataset.n);
+            });
+        });
+
+        document.getElementById("btn-play-pause").addEventListener("click", () => {
+            isPlaying ? stopTimer() : startTimer();
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx > 0) {
+                currentIdx -= 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx < steps.length - 1) {
+                currentIdx += 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            startSimulation(document.getElementById("input-n").value);
+        });
+
+        document.getElementById("speed-select").addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                tick();
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.getElementById("btn-play-pause").click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                document.getElementById("btn-next").click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                document.getElementById("btn-prev").click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditor();
+            startSimulation(8);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual — ex045.py (Jokenpô)</title>
+    <style>
+        :root {
+            --bg-app: #141414;
+            --bg-editor: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-tab-inactive: #2d2d2d;
+            --bg-panel: #18181b;
+            --bg-card: #222227;
+            --bg-card-inner: #18181c;
+            --border-subtle: #32323a;
+            --border-vscode: #333333;
+            --ruler-color: #6e40c9;
+            --status-blue: #007acc;
+            --text-main: #cccccc;
+            --text-muted: #8b8b8b;
+            --text-bright: #ffffff;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-blue: #38bdf8;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+        }
+
+        /* Scrollbars discretas */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR DE CONTROLES
+           ========================================================= */
+        .top-bar {
+            background-color: #202024;
+            border-bottom: 1px solid #2e2e34;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vscode-logo {
+            width: 20px;
+            height: 20px;
+            color: #3794ff;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            animation: pulseDot 1.3s infinite;
+        }
+
+        .dot-paused {
+            background: #71717a;
+            animation: none;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .controls-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-box {
+            background: #161619;
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a1a1aa;
+            margin-right: 2px;
+        }
+
+        .btn {
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #e4e4e7;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #35353b;
+            border-color: #52525b;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-choice.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-choice-invalid.active {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: #f87171;
+            color: #fca5a5;
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #fbbf24;
+            border-color: #fde68a;
+        }
+
+        select.select-dark {
+            background: #27272a;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select.select-dark:focus {
+            border-color: #fbbf24;
+        }
+
+        /* =========================================================
+           LAYOUT PRINCIPAL (SPLIT SCREEN 50% / 50%)
+           ========================================================= */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           PAINEL ESQUERDO — EDITOR VS CODE DARK+
+           ========================================================= */
+        .editor-pane {
+            background-color: var(--bg-editor);
+            border-right: 1px solid var(--border-vscode);
+            display: flex;
+            flex-direction: column;
+            min-height: 520px;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            height: 35px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #1e1e1e;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            height: 100%;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #969696;
+            background: var(--bg-tab-inactive);
+            border-right: 1px solid #252526;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: var(--bg-editor);
+            color: #ffffff;
+            border-top: 2px solid var(--status-blue);
+        }
+
+        .py-icon {
+            color: #519aba;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .git-u {
+            color: #73c991;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .breadcrumb-bar {
+            height: 25px;
+            background: var(--bg-editor);
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .breadcrumb-ctx {
+            color: var(--accent-amber);
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-bar {
+            width: 42px;
+            background: var(--bg-activity);
+            border-right: 1px solid #252526;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            gap: 18px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .activity-icon.active {
+            color: #ffffff;
+        }
+
+        .activity-debug {
+            padding: 6px;
+            border-radius: 6px;
+            background: #252526;
+            color: var(--accent-amber);
+            display: flex;
+        }
+
+        .code-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            padding: 10px 0;
+            font-size: 12.5px;
+            line-height: 1.58;
+        }
+
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.3rem + 88ch);
+            width: 1px;
+            background-color: var(--ruler-color);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .code-lines-wrapper {
+            min-width: 650px;
+        }
+
+        .code-row {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            transition: background-color 0.14s ease;
+        }
+
+        .code-row.active-line {
+            background-color: rgba(255, 204, 0, 0.15);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        .gutter-arrow {
+            width: 16px;
+            color: var(--accent-amber);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .gutter-num {
+            width: 26px;
+            text-align: right;
+            padding-right: 12px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .code-row.active-line .gutter-num {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .code-text {
+            white-space: pre;
+            color: #d4d4d4;
+        }
+
+        /* Syntax Highlighting VS Code Dark+ */
+        .tok-kw { color: #c586c0; }
+        .tok-fn { color: #dcdcaa; }
+        .tok-str { color: #ce9178; }
+        .tok-num { color: #b5cea8; }
+        .tok-op { color: #d4d4d4; }
+        .tok-builtin { color: #569cd6; }
+
+        .inline-badge {
+            margin-left: 12px;
+            padding: 1px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .badge-true {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+        }
+
+        .badge-false {
+            background: rgba(248, 113, 113, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+
+        /* =========================================================
+           PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL
+           ========================================================= */
+        .runtime-pane {
+            background-color: var(--bg-panel);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .progress-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11.5px;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 6px;
+            background: #2e2e36;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #27272a;
+            color: #d4d4d8;
+            border: 1px solid #3f3f46;
+        }
+
+        .explain-text {
+            font-size: 13px;
+            line-height: 1.55;
+            color: #f4f4f5;
+        }
+
+        /* Card 2: Memória e Tupla itens */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .memory-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tuple-box {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .tuple-label {
+            font-size: 11px;
+            color: #9cdcfe;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .tuple-slots {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .tuple-slot {
+            background: #23232a;
+            border: 1px solid #353540;
+            border-radius: 7px;
+            padding: 6px;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+
+        .tuple-slot.hit-comp {
+            border-color: #c084fc;
+            background: rgba(192, 132, 252, 0.16);
+            box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.4);
+        }
+
+        .tuple-slot.hit-jog {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.16);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+
+        .tuple-slot.hit-both {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.18);
+            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5);
+        }
+
+        .slot-idx {
+            font-size: 10px;
+            color: #a1a1aa;
+        }
+
+        .slot-val {
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .slot-who {
+            font-size: 9px;
+            font-weight: 700;
+            margin-top: 2px;
+            min-height: 12px;
+        }
+
+        .vars-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .var-card {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 8px 10px;
+            transition: all 0.25s ease;
+        }
+
+        @keyframes pulseCard {
+            0% { transform: scale(1); border-color: #fbbf24; box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+            50% { transform: scale(1.03); border-color: #fde047; box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse-change {
+            animation: pulseCard 0.45s ease-out;
+        }
+
+        .var-name {
+            font-size: 11px;
+            color: #9cdcfe;
+        }
+
+        .var-value {
+            font-size: 17px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .var-sub {
+            font-size: 10.5px;
+            color: #a1a1aa;
+            margin-top: 1px;
+        }
+
+        /* Card 3: Arena Jokenpô + Matriz 3x3 */
+        .arena-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 680px) {
+            .arena-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .duel-stage {
+            background: #141418;
+            border: 1px solid #2c2c35;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .fighters-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 8px;
+        }
+
+        .fighter-box {
+            flex: 1;
+            background: #1d1d23;
+            border: 1px solid #30303a;
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+
+        .fighter-box.winner {
+            border-color: #34d399;
+            background: rgba(52, 211, 153, 0.12);
+            box-shadow: 0 0 14px rgba(52, 211, 153, 0.15);
+        }
+
+        .fighter-box.invalid {
+            border-color: #f87171;
+            background: rgba(248, 113, 113, 0.12);
+        }
+
+        .fighter-role {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #a1a1aa;
+        }
+
+        .fighter-emoji {
+            font-size: 34px;
+            line-height: 1.2;
+            margin: 6px 0 4px;
+            display: inline-block;
+        }
+
+        @keyframes shakeHand {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            30% { transform: translateY(-7px) rotate(-8deg); }
+            70% { transform: translateY(3px) rotate(6deg); }
+        }
+
+        .hand-shake {
+            animation: shakeHand 0.45s ease-in-out;
+        }
+
+        .fighter-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .vs-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .vs-pill {
+            font-size: 11px;
+            font-weight: 800;
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        .chant-pills {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+        }
+
+        .chant-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #23232a;
+            color: #71717a;
+            border: 1px solid #32323b;
+            transition: all 0.2s ease;
+        }
+
+        .chant-pill.lit {
+            background: rgba(251, 191, 36, 0.22);
+            color: #fde047;
+            border-color: #fbbf24;
+            transform: scale(1.06);
+        }
+
+        .result-banner {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: #1e1e24;
+            border: 1px solid #30303a;
+            color: #a1a1aa;
+        }
+
+        .result-banner.win {
+            background: rgba(52, 211, 153, 0.16);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+        }
+
+        .result-banner.lose {
+            background: rgba(192, 132, 252, 0.16);
+            border-color: rgba(192, 132, 252, 0.45);
+            color: #e9d5ff;
+        }
+
+        .result-banner.draw {
+            background: rgba(251, 191, 36, 0.16);
+            border-color: rgba(251, 191, 36, 0.45);
+            color: #fde047;
+        }
+
+        .result-banner.err {
+            background: rgba(248, 113, 113, 0.18);
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #fca5a5;
+        }
+
+        /* Matriz 3x3 */
+        .matrix-box {
+            background: #141418;
+            border: 1px solid #2c2c35;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .matrix-caption {
+            font-size: 10.5px;
+            color: #a1a1aa;
+            text-align: center;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        table.matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5px;
+            text-align: center;
+        }
+
+        table.matrix-table th {
+            color: #a1a1aa;
+            font-weight: 600;
+            padding: 4px 2px;
+            border-bottom: 1px solid #2a2a32;
+        }
+
+        table.matrix-table td {
+            padding: 6px 3px;
+            border: 1px solid #26262e;
+            color: #71717a;
+            border-radius: 4px;
+            transition: all 0.25s ease;
+        }
+
+        table.matrix-table td.row-head {
+            color: #c084fc;
+            font-weight: 700;
+            border: none;
+            text-align: left;
+            padding-left: 4px;
+        }
+
+        table.matrix-table td.cell-active {
+            background: rgba(251, 191, 36, 0.22);
+            border-color: #fbbf24;
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px #fbbf24;
+        }
+
+        /* Card 4: Terminal Integrado */
+        .terminal-card {
+            background: #181818;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 150px;
+        }
+
+        .terminal-header {
+            height: 28px;
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid #333333;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+        }
+
+        .terminal-tabs {
+            display: flex;
+            gap: 14px;
+            color: #888888;
+        }
+
+        .terminal-tabs span.active {
+            color: #ffffff;
+            font-weight: 700;
+            border-bottom: 1px solid var(--status-blue);
+            padding: 5px 0;
+        }
+
+        .terminal-body {
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .term-prompt {
+            color: #6a9955;
+            margin-bottom: 4px;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            background: #cccccc;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* =========================================================
+           BARRA DE STATUS INFERIOR VS CODE
+           ========================================================= */
+        .status-bar {
+            height: 24px;
+            background-color: var(--status-blue);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         1. BARRA SUPERIOR DE CONTROLES
+         ===================================================================== -->
+    <header class="top-bar">
+        <div class="title-group">
+            <svg class="vscode-logo" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+            </svg>
+            <div class="app-title">
+                <span>ex045.py — Pedra, Papel e Tesoura (Jokenpô) | Mundo 2</span>
+                <span class="badge-live">
+                    <span class="dot-pulse" id="status-dot"></span>
+                    <span id="status-badge-text">AO VIVO</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="controls-cluster">
+            <!-- Seletor Jogada do Jogador -->
+            <div class="control-box">
+                <span class="control-label">Jogador:</span>
+                <button type="button" class="btn btn-choice" data-player="0">[0] Pedra</button>
+                <button type="button" class="btn btn-choice active" data-player="1">[1] Papel</button>
+                <button type="button" class="btn btn-choice" data-player="2">[2] Tesoura</button>
+                <button type="button" class="btn btn-choice-invalid" data-player="9">[9] Inválida</button>
+            </div>
+
+            <!-- Seletor Jogada do Computador -->
+            <div class="control-box">
+                <label for="comp-select" class="control-label">Computador:</label>
+                <select id="comp-select" class="select-dark">
+                    <option value="0" selected>[0] Pedra (Fixo)</option>
+                    <option value="1">[1] Papel (Fixo)</option>
+                    <option value="2">[2] Tesoura (Fixo)</option>
+                    <option value="random">Aleatório (randint)</option>
+                </select>
+            </div>
+
+            <!-- Controles de Reprodução -->
+            <div class="control-box">
+                <button type="button" id="btn-play-pause" class="btn btn-primary" title="Espaço">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pausar</span>
+                </button>
+                <button type="button" id="btn-prev" class="btn" title="Seta Esquerda (←)">◀ Anterior</button>
+                <button type="button" id="btn-next" class="btn" title="Seta Direita (→)">Próxima ▶</button>
+                <button type="button" id="btn-reset" class="btn" title="Reiniciar">↺ Reiniciar</button>
+                <select id="speed-select" class="select-dark" title="Velocidade da animação">
+                    <option value="1600">Lento</option>
+                    <option value="950" selected>Normal 1x</option>
+                    <option value="450">Rápido 2x</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. ÁREA PRINCIPAL SPLIT-SCREEN
+         ===================================================================== -->
+    <main class="main-grid">
+
+        <!-- PAINEL ESQUERDO — EDITOR VS CODE DARK+ -->
+        <section class="editor-pane">
+            <div class="editor-tabs">
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex043.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex044.py</span>
+                </div>
+                <div class="tab active">
+                    <span class="py-icon">PY</span>
+                    <span>ex045.py</span>
+                    <span class="git-u">U</span>
+                </div>
+            </div>
+
+            <div class="breadcrumb-bar">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="py-icon">PY</span>
+                <span style="color:#cccccc;">ex045.py</span>
+                <span>›</span>
+                <span class="breadcrumb-ctx mono" id="breadcrumb-context">Importações</span>
+            </div>
+
+            <div class="editor-body">
+                <!-- Activity Bar lateral -->
+                <div class="activity-bar">
+                    <svg class="activity-icon active" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                        <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                    </svg>
+                    <div class="activity-debug">
+                        <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código Python com régua 88ch -->
+                <div class="code-scroll mono" id="code-scroll">
+                    <div class="ruler-88" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div class="code-lines-wrapper" id="code-lines"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL -->
+        <section class="runtime-pane">
+
+            <!-- Barra de Progresso -->
+            <div class="progress-strip">
+                <span>Passo <strong id="step-counter" class="mono" style="color:#fff;">1 / 1</strong></span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span class="mono" style="color:#a1a1aa; font-size:11px;">Espaço: Play/Pause | ← →: Passo</span>
+            </div>
+
+            <!-- Card 1: Explicação da Linha Atual -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" style="color:#fbbf24;">
+                        ● Explicação da Linha Atual (Linha <span id="explain-line">1</span>)
+                    </span>
+                    <span class="card-tag" id="explain-phase">Módulos</span>
+                </div>
+                <p class="explain-text" id="explain-text">Carregando simulação...</p>
+            </div>
+
+            <!-- Card 2: Memória e Tupla itens -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Memória e Tupla <code class="mono" style="color:#9cdcfe; text-transform:none;">itens</code></span>
+                    <span style="font-size:11px; color:#71717a;">Indexação direta <code class="mono">itens[índice]</code></span>
+                </div>
+                <div class="memory-grid">
+                    <!-- Tupla itens -->
+                    <div class="tuple-box">
+                        <div class="tuple-label mono">
+                            <span>itens = ('Pedra', 'Papel', 'Tesoura')</span>
+                            <span style="color:#71717a;">tuple</span>
+                        </div>
+                        <div class="tuple-slots">
+                            <div class="tuple-slot" id="slot-0">
+                                <div class="slot-idx mono">[0]</div>
+                                <div class="slot-val">🪨 Pedra</div>
+                                <div class="slot-who" id="slot-who-0"></div>
+                            </div>
+                            <div class="tuple-slot" id="slot-1">
+                                <div class="slot-idx mono">[1]</div>
+                                <div class="slot-val">📄 Papel</div>
+                                <div class="slot-who" id="slot-who-1"></div>
+                            </div>
+                            <div class="tuple-slot" id="slot-2">
+                                <div class="slot-idx mono">[2]</div>
+                                <div class="slot-val">✂️ Tesoura</div>
+                                <div class="slot-who" id="slot-who-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Variáveis computador e jogador -->
+                    <div class="vars-pair">
+                        <div class="var-card" id="card-var-comp">
+                            <div class="var-name mono">computador</div>
+                            <div class="var-value mono" id="val-var-comp" style="color:#c084fc;">—</div>
+                            <div class="var-sub" id="sub-var-comp">Aguardando randint</div>
+                        </div>
+                        <div class="var-card" id="card-var-jog">
+                            <div class="var-name mono">jogador</div>
+                            <div class="var-value mono" id="val-var-jog" style="color:#38bdf8;">—</div>
+                            <div class="var-sub" id="sub-var-jog">Aguardando input</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Arena Jokenpô e Matriz de Decisão -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Arena Jokenpô e Matriz de Decisão</span>
+                    <span class="card-tag" id="arena-stage-tag">Preparando rodada</span>
+                </div>
+
+                <div class="arena-layout">
+                    <!-- Duelo Visual -->
+                    <div class="duel-stage">
+                        <div class="fighters-row">
+                            <div class="fighter-box" id="box-jogador">
+                                <div class="fighter-role" style="color:#38bdf8;">Jogador</div>
+                                <div class="fighter-emoji" id="emoji-jogador">❓</div>
+                                <div class="fighter-name" id="name-jogador">Aguardando</div>
+                            </div>
+
+                            <div class="vs-center">
+                                <span class="vs-pill">VS</span>
+                                <div class="chant-pills">
+                                    <span class="chant-pill" id="chant-jo">JO</span>
+                                    <span class="chant-pill" id="chant-ken">KEN</span>
+                                    <span class="chant-pill" id="chant-po">PÔ!</span>
+                                </div>
+                            </div>
+
+                            <div class="fighter-box" id="box-computador">
+                                <div class="fighter-role" style="color:#c084fc;">Computador</div>
+                                <div class="fighter-emoji" id="emoji-computador">❓</div>
+                                <div class="fighter-name" id="name-computador">Aguardando</div>
+                            </div>
+                        </div>
+
+                        <div class="result-banner" id="result-banner">
+                            Aguardando execução das condições...
+                        </div>
+                    </div>
+
+                    <!-- Matriz 3x3 (Computador x Jogador) -->
+                    <div class="matrix-box">
+                        <div class="matrix-caption">Matriz de Confrontos (Comp × Jog)</div>
+                        <table class="matrix-table">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:left; padding-left:4px;">Comp \ Jog</th>
+                                    <th>[0] 🪨</th>
+                                    <th>[1] 📄</th>
+                                    <th>[2] ✂️</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="row-head">[0] 🪨</td>
+                                    <td id="cell-0-0">Empate</td>
+                                    <td id="cell-0-1">Jogador</td>
+                                    <td id="cell-0-2">Comp.</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-head">[1] 📄</td>
+                                    <td id="cell-1-0">Comp.</td>
+                                    <td id="cell-1-1">Empate</td>
+                                    <td id="cell-1-2">Jogador</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-head">[2] ✂️</td>
+                                    <td id="cell-2-0">Jogador</td>
+                                    <td id="cell-2-1">Comp.</td>
+                                    <td id="cell-2-2">Empate</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Terminal Integrado -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-tabs">
+                        <span>PROBLEMAS</span>
+                        <span>SAÍDA</span>
+                        <span class="active">TERMINAL</span>
+                    </div>
+                    <span class="mono" style="color:#888888; font-size:10px;">Python 3.15 — powershell</span>
+                </div>
+                <div class="terminal-body mono" id="terminal-body">
+                    <div class="term-prompt">PS C:\Users\luizr\...\mundo-2&gt; python ex045.py</div>
+                    <div id="terminal-lines"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         3. BARRA DE STATUS INFERIOR VS CODE
+         ===================================================================== -->
+    <footer class="status-bar">
+        <div class="status-group">
+            <span style="font-weight:600;">⎇ main*</span>
+            <span>⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="status-group">
+            <span id="status-cursor">Ln 1, Col 1</span>
+            <span>Espaços: 4</span>
+            <span>UTF-8</span>
+            <span>{} Python</span>
+            <span style="font-weight:600;">Python 3.15</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ex045.py (43 LINHAS)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "from random import randint" },
+            { num: 2,  text: "from time import sleep" },
+            { num: 3,  text: "" },
+            { num: 4,  text: "itens = ('Pedra', 'Papel', 'Tesoura')" },
+            { num: 5,  text: "computador = randint(0, 2)" },
+            { num: 6,  text: "print('''Suas opções:" },
+            { num: 7,  text: "[ 0 ] PEDRA" },
+            { num: 8,  text: "[ 1 ] PAPEL" },
+            { num: 9,  text: "[ 2 ] TESOURA''')" },
+            { num: 10, text: "jogador = int(input('Qual é a sua jogada? '))" },
+            { num: 11, text: "if jogador not in (0, 1, 2):" },
+            { num: 12, text: "    print('JOGADA INVÁLIDA!')" },
+            { num: 13, text: "else:" },
+            { num: 14, text: "    print('JO')" },
+            { num: 15, text: "    sleep(1)" },
+            { num: 16, text: "    print('KEN')" },
+            { num: 17, text: "    sleep(1)" },
+            { num: 18, text: "    print('PÔ!!!')" },
+            { num: 19, text: "    print('-=' * 11)" },
+            { num: 20, text: "    print(f'Computador jogou {itens[computador]}')" },
+            { num: 21, text: "    print(f'Jogador jogou {itens[jogador]}')" },
+            { num: 22, text: "    print('-=' * 11)" },
+            { num: 23, text: "    if computador == 0:" },
+            { num: 24, text: "        if jogador == 0:" },
+            { num: 25, text: "            print('EMPATE!')" },
+            { num: 26, text: "        elif jogador == 1:" },
+            { num: 27, text: "            print('JOGADOR VENCE!')" },
+            { num: 28, text: "        elif jogador == 2:" },
+            { num: 29, text: "            print('COMPUTADOR VENCE!')" },
+            { num: 30, text: "    elif computador == 1:" },
+            { num: 31, text: "        if jogador == 0:" },
+            { num: 32, text: "            print('COMPUTADOR VENCE!')" },
+            { num: 33, text: "        elif jogador == 1:" },
+            { num: 34, text: "            print('EMPATE!')" },
+            { num: 35, text: "        elif jogador == 2:" },
+            { num: 36, text: "            print('JOGADOR VENCE!')" },
+            { num: 37, text: "    elif computador == 2:" },
+            { num: 38, text: "        if jogador == 0:" },
+            { num: 39, text: "            print('JOGADOR VENCE!')" },
+            { num: 40, text: "        elif jogador == 1:" },
+            { num: 41, text: "            print('COMPUTADOR VENCE!')" },
+            { num: 42, text: "        elif jogador == 2:" },
+            { num: 43, text: "            print('EMPATE!')" }
+        ];
+
+        const ITENS = ["Pedra", "Papel", "Tesoura"];
+        const EMOJIS = { 0: "🪨", 1: "📄", 2: "✂️" };
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightLine(num, rawText) {
+            if (!rawText) return "&nbsp;";
+
+            // Tratamento especial para docstring multilinhas (linhas 6 a 9)
+            if (num === 6) {
+                return `<span class="tok-fn">print</span>(<span class="tok-str">'''Suas opções:</span>`;
+            }
+            if (num === 7 || num === 8) {
+                return `<span class="tok-str">${escapeHtml(rawText)}</span>`;
+            }
+            if (num === 9) {
+                return `<span class="tok-str">[ 2 ] TESOURA'''</span>)`;
+            }
+
+            let html = escapeHtml(rawText);
+
+            // Strings simples e f-strings
+            html = html.replace(/(f?'[^']*')/g, (match) => {
+                if (match.startsWith("f'")) {
+                    const inner = match.slice(2, -1).replace(/(\{[^}]+\})/g, '<span class="tok-builtin">$1</span>');
+                    return `<span class="tok-builtin">f</span><span class="tok-str">'${inner}'</span>`;
+                }
+                return `<span class="tok-str">${match}</span>`;
+            });
+
+            // Palavras-chave
+            html = html.replace(/\b(from|import|if|elif|else|not|in)\b/g, '<span class="tok-kw">$1</span>');
+
+            // Funções built-in
+            html = html.replace(/\b(randint|sleep|print|int|input)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+
+            // Números fora de tags HTML
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="tok-num">$1</span>');
+
+            return html;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div class="code-row" id="row-${line.num}">
+                    <span class="gutter-arrow" id="arrow-${line.num}"></span>
+                    <span class="gutter-num">${line.num}</span>
+                    <span class="code-text">${highlightLine(line.num, line.text)}</span>
+                    <span class="inline-badge" id="badge-${line.num}" style="display:none;"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. GERADOR DE PASSOS DA EXECUÇÃO (LINHA A LINHA EXATO)
+        // =========================================================================
+        function buildExecutionSteps(playerChoice, compChoice) {
+            const steps = [];
+            const logs = [];
+
+            let tupleReady = false;
+            let compVal = null;
+            let jogVal = null;
+            let revealComp = false;
+            let revealJog = false;
+            let chants = { jo: false, ken: false, po: false };
+            let shakeTarget = null;
+            let outcome = null; // 'win' | 'lose' | 'draw' | 'invalid'
+            let matrixCell = null; // [comp, jog]
+
+            const snap = (line, phase, context, explanation, condBadge = null, changed = []) => {
+                steps.push({
+                    line,
+                    phase,
+                    context,
+                    explanation,
+                    condBadge,
+                    changed,
+                    shakeTarget,
+                    state: {
+                        tupleReady,
+                        compVal,
+                        jogVal,
+                        revealComp,
+                        revealJog,
+                        chants: { ...chants },
+                        outcome,
+                        matrixCell,
+                        logs: [...logs]
+                    }
+                });
+                shakeTarget = null;
+            };
+
+            // Linha 1
+            snap(1, "Importação", "random.randint", "Importa a função randint do módulo random para permitir que o computador sorteie uma jogada aleatória.");
+
+            // Linha 2
+            snap(2, "Importação", "time.sleep", "Importa a função sleep do módulo time para criar pausas dramáticas de 1 segundo entre 'JO', 'KEN' e 'PÔ!!!'.");
+
+            // Linha 4
+            tupleReady = true;
+            snap(4, "Estrutura de Dados", "Tupla itens", "Cria a tupla imutável itens com os três elementos: índice [0] = 'Pedra', [1] = 'Papel' e [2] = 'Tesoura'.");
+
+            // Linha 5
+            compVal = compChoice;
+            snap(5, "Sorteio", `computador = ${compVal}`, `Executa randint(0, 2) e armazena o número inteiro ${compVal} (${ITENS[compVal]}) na variável computador. O jogador ainda não vê essa escolha.`, null, ["comp"]);
+
+            // Linhas 6 a 9 (Menu multilinha)
+            logs.push("Suas opções:");
+            logs.push("[ 0 ] PEDRA");
+            logs.push("[ 1 ] PAPEL");
+            logs.push("[ 2 ] TESOURA");
+            snap(6, "Menu de Opções", "print('''...''')", "Exibe no terminal o bloco de texto multilinhas com as opções numéricas disponíveis para o usuário.");
+
+            // Linha 10
+            jogVal = playerChoice;
+            revealJog = true;
+            logs.push(`Qual é a sua jogada? ${jogVal}`);
+            const jogLabel = ITENS[jogVal] ? `${jogVal} (${ITENS[jogVal]})` : `${jogVal} (Inválida)`;
+            snap(10, "Entrada de Dados", `jogador = ${jogVal}`, `Lê a resposta digitada pelo usuário, converte para inteiro com int() e salva ${jogLabel} na variável jogador.`, null, ["jog"]);
+
+            // Linha 11: Validação
+            const isInvalid = ![0, 1, 2].includes(jogVal);
+            snap(
+                11,
+                "Validação de Entrada",
+                "Testando jogador not in (0, 1, 2)",
+                isInvalid
+                    ? `Verifica se jogador (${jogVal}) está fora da tupla (0, 1, 2). Como ${jogVal} não pertence às opções válidas, a condição é True!`
+                    : `Verifica se jogador (${jogVal}) está fora da tupla (0, 1, 2). Como ${jogVal} é uma opção válida, a condição é False e o programa segue para o else.`,
+                { text: `${jogVal} not in (0, 1, 2) → ${isInvalid ? "True" : "False"}`, isTrue: isInvalid }
+            );
+
+            if (isInvalid) {
+                outcome = "invalid";
+                logs.push("JOGADA INVÁLIDA!");
+                snap(12, "Encerramento por Erro", "JOGADA INVÁLIDA!", "Executa o bloco if imprimindo 'JOGADA INVÁLIDA!' e encerra o programa sem rodar o restante do jogo.");
+                return steps;
+            }
+
+            // Linha 13: else
+            snap(13, "Fluxo Principal", "Entrando no else", "Como a jogada do usuário é válida, entra no bloco else para iniciar a contagem e avaliar o vencedor.");
+
+            // Linha 14: JO
+            chants.jo = true;
+            shakeTarget = "both";
+            logs.push("JO");
+            snap(14, "Contagem Jokenpô", "print('JO')", "Imprime 'JO' no terminal iniciando a animação clássica do jogo.");
+
+            // Linha 15: sleep(1)
+            snap(15, "Temporizador", "sleep(1)", "Pausa a execução do programa por 1 segundo para dar ritmo antes de exibir 'KEN'.");
+
+            // Linha 16: KEN
+            chants.ken = true;
+            shakeTarget = "both";
+            logs.push("KEN");
+            snap(16, "Contagem Jokenpô", "print('KEN')", "Imprime 'KEN' no terminal no segundo tempo da contagem.");
+
+            // Linha 17: sleep(1)
+            snap(17, "Temporizador", "sleep(1)", "Aguarda mais 1 segundo antes de revelar o resultado com 'PÔ!!!'.");
+
+            // Linha 18: PÔ!!!
+            chants.po = true;
+            shakeTarget = "both";
+            logs.push("PÔ!!!");
+            snap(18, "Contagem Jokenpô", "print('PÔ!!!')", "Imprime 'PÔ!!!' concluindo a contagem do Jokenpô.");
+
+            // Linha 19: Separador
+            logs.push("-=".repeat(11));
+            snap(19, "Formatação", "Separador visual", "Repete o padrão '-=' 11 vezes (22 caracteres) para criar a moldura superior do placar.");
+
+            // Linha 20: Computador jogou
+            revealComp = true;
+            logs.push(`Computador jogou ${ITENS[compVal]}`);
+            snap(20, "Revelação", `itens[${compVal}] → '${ITENS[compVal]}'`, `Acessa a tupla itens na posição computador (${compVal}), obtendo '${ITENS[compVal]}', e revela a escolha da máquina no terminal.`);
+
+            // Linha 21: Jogador jogou
+            logs.push(`Jogador jogou ${ITENS[jogVal]}`);
+            snap(21, "Revelação", `itens[${jogVal}] → '${ITENS[jogVal]}'`, `Acessa a tupla itens na posição jogador (${jogVal}), obtendo '${ITENS[jogVal]}', e imprime a jogada do usuário.`);
+
+            // Linha 22: Separador
+            logs.push("-=".repeat(11));
+            snap(22, "Formatação", "Separador visual", "Fecha a moldura do resumo da rodada imprimindo '-=' 11 vezes.");
+
+            // Avaliação da árvore if / elif aninhada (Linhas 23 a 43)
+            matrixCell = [compVal, jogVal];
+
+            if (compVal === 0) {
+                // Linha 23: if computador == 0: True
+                snap(23, "Árvore de Decisão", "computador == 0 (True)", `Testa o primeiro ramo externo: computador (${compVal}) == 0 é True! Entra nos testes internos para a jogada do usuário.`, { text: "0 == 0 → True", isTrue: true });
+
+                if (jogVal === 0) {
+                    outcome = "draw";
+                    logs.push("EMPATE!");
+                    snap(24, "Decisão Interna", "jogador == 0 (True)", "Verifica if jogador == 0: como ambos escolheram Pedra [0], a condição é True.", { text: "0 == 0 → True", isTrue: true });
+                    snap(25, "Resultado Final", "EMPATE!", "Imprime 'EMPATE!' e finaliza a estrutura condicional.");
+                } else if (jogVal === 1) {
+                    snap(24, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 1). Pula para o próximo elif.", { text: "1 == 0 → False", isTrue: false });
+                    outcome = "win";
+                    logs.push("JOGADOR VENCE!");
+                    snap(26, "Decisão Interna", "jogador == 1 (True)", "Verifica elif jogador == 1: True! Papel [1] embrulha Pedra [0].", { text: "1 == 1 → True", isTrue: true });
+                    snap(27, "Resultado Final", "JOGADOR VENCE!", "Imprime 'JOGADOR VENCE!' no terminal e encerra o jogo.");
+                } else {
+                    snap(24, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 2).", { text: "2 == 0 → False", isTrue: false });
+                    snap(26, "Decisão Interna", "jogador == 1 (False)", "Verifica elif jogador == 1: False (jogador vale 2).", { text: "2 == 1 → False", isTrue: false });
+                    outcome = "lose";
+                    logs.push("COMPUTADOR VENCE!");
+                    snap(28, "Decisão Interna", "jogador == 2 (True)", "Verifica elif jogador == 2: True! Pedra [0] quebra Tesoura [2].", { text: "2 == 2 → True", isTrue: true });
+                    snap(29, "Resultado Final", "COMPUTADOR VENCE!", "Imprime 'COMPUTADOR VENCE!' no terminal e encerra o jogo.");
+                }
+            } else if (compVal === 1) {
+                snap(23, "Árvore de Decisão", "computador == 0 (False)", `Testa if computador == 0: False (computador vale ${compVal}). Salta para a linha 30.`, { text: "1 == 0 → False", isTrue: false });
+                snap(30, "Árvore de Decisão", "computador == 1 (True)", `Testa elif computador == 1: True! Entra no bloco da jogada Papel [1] do computador.`, { text: "1 == 1 → True", isTrue: true });
+
+                if (jogVal === 0) {
+                    outcome = "lose";
+                    logs.push("COMPUTADOR VENCE!");
+                    snap(31, "Decisão Interna", "jogador == 0 (True)", "Verifica if jogador == 0: True! Papel [1] vence Pedra [0].", { text: "0 == 0 → True", isTrue: true });
+                    snap(32, "Resultado Final", "COMPUTADOR VENCE!", "Imprime 'COMPUTADOR VENCE!' no terminal e encerra o jogo.");
+                } else if (jogVal === 1) {
+                    snap(31, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 1).", { text: "1 == 0 → False", isTrue: false });
+                    outcome = "draw";
+                    logs.push("EMPATE!");
+                    snap(33, "Decisão Interna", "jogador == 1 (True)", "Verifica elif jogador == 1: True! Ambos jogaram Papel [1].", { text: "1 == 1 → True", isTrue: true });
+                    snap(34, "Resultado Final", "EMPATE!", "Imprime 'EMPATE!' no terminal e encerra o jogo.");
+                } else {
+                    snap(31, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 2).", { text: "2 == 0 → False", isTrue: false });
+                    snap(33, "Decisão Interna", "jogador == 1 (False)", "Verifica elif jogador == 1: False (jogador vale 2).", { text: "2 == 1 → False", isTrue: false });
+                    outcome = "win";
+                    logs.push("JOGADOR VENCE!");
+                    snap(35, "Decisão Interna", "jogador == 2 (True)", "Verifica elif jogador == 2: True! Tesoura [2] corta Papel [1].", { text: "2 == 2 → True", isTrue: true });
+                    snap(36, "Resultado Final", "JOGADOR VENCE!", "Imprime 'JOGADOR VENCE!' no terminal e encerra o jogo.");
+                }
+            } else {
+                snap(23, "Árvore de Decisão", "computador == 0 (False)", `Testa if computador == 0: False (computador vale ${compVal}). Salta para a linha 30.`, { text: "2 == 0 → False", isTrue: false });
+                snap(30, "Árvore de Decisão", "computador == 1 (False)", `Testa elif computador == 1: False (computador vale ${compVal}). Salta para a linha 37.`, { text: "2 == 1 → False", isTrue: false });
+                snap(37, "Árvore de Decisão", "computador == 2 (True)", `Testa elif computador == 2: True! Entra no bloco da jogada Tesoura [2] do computador.`, { text: "2 == 2 → True", isTrue: true });
+
+                if (jogVal === 0) {
+                    outcome = "win";
+                    logs.push("JOGADOR VENCE!");
+                    snap(38, "Decisão Interna", "jogador == 0 (True)", "Verifica if jogador == 0: True! Pedra [0] quebra Tesoura [2].", { text: "0 == 0 → True", isTrue: true });
+                    snap(39, "Resultado Final", "JOGADOR VENCE!", "Imprime 'JOGADOR VENCE!' no terminal e encerra o jogo.");
+                } else if (jogVal === 1) {
+                    snap(38, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 1).", { text: "1 == 0 → False", isTrue: false });
+                    outcome = "lose";
+                    logs.push("COMPUTADOR VENCE!");
+                    snap(40, "Decisão Interna", "jogador == 1 (True)", "Verifica elif jogador == 1: True! Tesoura [2] corta Papel [1].", { text: "1 == 1 → True", isTrue: true });
+                    snap(41, "Resultado Final", "COMPUTADOR VENCE!", "Imprime 'COMPUTADOR VENCE!' no terminal e encerra o jogo.");
+                } else {
+                    snap(38, "Decisão Interna", "jogador == 0 (False)", "Verifica if jogador == 0: False (jogador vale 2).", { text: "2 == 0 → False", isTrue: false });
+                    snap(40, "Decisão Interna", "jogador == 1 (False)", "Verifica elif jogador == 1: False (jogador vale 2).", { text: "2 == 1 → False", isTrue: false });
+                    outcome = "draw";
+                    logs.push("EMPATE!");
+                    snap(42, "Decisão Interna", "jogador == 2 (True)", "Verifica elif jogador == 2: True! Ambos escolheram Tesoura [2].", { text: "2 == 2 → True", isTrue: true });
+                    snap(43, "Resultado Final", "EMPATE!", "Imprime 'EMPATE!' no terminal e encerra o jogo.");
+                }
+            }
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. ATUALIZAÇÃO VISUAL DA INTERFACE
+        // =========================================================================
+        let steps = [];
+        let currentIdx = 0;
+        let isPlaying = true;
+        let timerId = null;
+        let selectedPlayer = 1; // Padrão inicial: Papel [1] vs Pedra [0]
+
+        function pulseCard(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove("pulse-change");
+            void el.offsetWidth;
+            el.classList.add("pulse-change");
+        }
+
+        function renderStep(idx) {
+            const step = steps[idx];
+            if (!step) return;
+
+            // 1. Atualiza linhas do editor e scroll suave até a linha ativa
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const badge = document.getElementById(`badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-line");
+                    arrow.textContent = "➤";
+                    if (step.condBadge) {
+                        badge.style.display = "inline-block";
+                        badge.textContent = step.condBadge.text;
+                        badge.className = `inline-badge ${step.condBadge.isTrue ? "badge-true" : "badge-false"}`;
+                    } else {
+                        badge.style.display = "none";
+                    }
+                    // Mantém a linha ativa visível no editor
+                    const container = document.getElementById("code-scroll");
+                    const rowTop = row.offsetTop;
+                    const rowBottom = rowTop + row.offsetHeight;
+                    if (rowTop < container.scrollTop + 30 || rowBottom > container.scrollTop + container.clientHeight - 30) {
+                        container.scrollTo({ top: Math.max(0, rowTop - container.clientHeight / 2), behavior: "smooth" });
+                    }
+                } else {
+                    row.classList.remove("active-line");
+                    arrow.textContent = "";
+                    badge.style.display = "none";
+                }
+            });
+
+            // 2. Breadcrumb, Status Bar e Progresso
+            document.getElementById("breadcrumb-context").textContent = step.context;
+            document.getElementById("status-cursor").textContent = `Ln ${step.line}, Col 1`;
+            document.getElementById("step-counter").textContent = `${idx + 1} / ${steps.length}`;
+            document.getElementById("progress-fill").style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            document.getElementById("btn-prev").disabled = idx === 0;
+            document.getElementById("btn-next").disabled = idx === steps.length - 1;
+
+            // 3. Explicação da linha atual
+            document.getElementById("explain-line").textContent = step.line;
+            document.getElementById("explain-phase").textContent = step.phase;
+            document.getElementById("explain-text").textContent = step.explanation;
+
+            // 4. Memória e Tupla itens
+            const { tupleReady, compVal, jogVal, revealComp, revealJog, chants, outcome, matrixCell, logs } = step.state;
+
+            [0, 1, 2].forEach((i) => {
+                const slotEl = document.getElementById(`slot-${i}`);
+                const whoEl = document.getElementById(`slot-who-${i}`);
+                slotEl.classList.remove("hit-comp", "hit-jog", "hit-both");
+                whoEl.textContent = "";
+                whoEl.style.color = "";
+
+                if (!tupleReady) {
+                    slotEl.style.opacity = "0.35";
+                    return;
+                }
+                slotEl.style.opacity = "1";
+
+                const isCompHere = revealComp && compVal === i;
+                const isJogHere = revealJog && jogVal === i;
+
+                if (isCompHere && isJogHere) {
+                    slotEl.classList.add("hit-both");
+                    whoEl.textContent = "COMP + JOG";
+                    whoEl.style.color = "#fde047";
+                } else if (isCompHere) {
+                    slotEl.classList.add("hit-comp");
+                    whoEl.textContent = "COMPUTADOR";
+                    whoEl.style.color = "#e9d5ff";
+                } else if (isJogHere) {
+                    slotEl.classList.add("hit-jog");
+                    whoEl.textContent = "JOGADOR";
+                    whoEl.style.color = "#7dd3fc";
+                }
+            });
+
+            const valCompEl = document.getElementById("val-var-comp");
+            const subCompEl = document.getElementById("sub-var-comp");
+            if (compVal === null) {
+                valCompEl.textContent = "—";
+                subCompEl.textContent = "Aguardando randint";
+            } else {
+                valCompEl.textContent = revealComp ? `${compVal} (${ITENS[compVal]})` : `${compVal} (Oculto)`;
+                subCompEl.textContent = revealComp ? `itens[${compVal}] revelado` : "Sorteado na memória";
+            }
+
+            const valJogEl = document.getElementById("val-var-jog");
+            const subJogEl = document.getElementById("sub-var-jog");
+            if (jogVal === null) {
+                valJogEl.textContent = "—";
+                subJogEl.textContent = "Aguardando input";
+            } else if (ITENS[jogVal]) {
+                valJogEl.textContent = `${jogVal} (${ITENS[jogVal]})`;
+                subJogEl.textContent = `itens[${jogVal}] selecionado`;
+            } else {
+                valJogEl.textContent = `${jogVal} (Inválido)`;
+                subJogEl.textContent = "Fora de (0, 1, 2)";
+            }
+
+            if (step.changed.includes("comp")) pulseCard("card-var-comp");
+            if (step.changed.includes("jog")) pulseCard("card-var-jog");
+
+            // 5. Arena Jokenpô
+            const boxJog = document.getElementById("box-jogador");
+            const boxComp = document.getElementById("box-computador");
+            const emojiJog = document.getElementById("emoji-jogador");
+            const emojiComp = document.getElementById("emoji-computador");
+            const nameJog = document.getElementById("name-jogador");
+            const nameComp = document.getElementById("name-computador");
+            const banner = document.getElementById("result-banner");
+            const stageTag = document.getElementById("arena-stage-tag");
+
+            boxJog.classList.remove("winner", "invalid");
+            boxComp.classList.remove("winner", "invalid");
+
+            if (jogVal === null) {
+                emojiJog.textContent = "❓";
+                nameJog.textContent = "Aguardando";
+            } else if (ITENS[jogVal]) {
+                emojiJog.textContent = EMOJIS[jogVal];
+                nameJog.textContent = `[${jogVal}] ${ITENS[jogVal]}`;
+            } else {
+                emojiJog.textContent = "🚫";
+                nameJog.textContent = `[${jogVal}] Inválida`;
+                boxJog.classList.add("invalid");
+            }
+
+            if (compVal === null) {
+                emojiComp.textContent = "❓";
+                nameComp.textContent = "Aguardando";
+            } else if (!revealComp) {
+                emojiComp.textContent = "🔒";
+                nameComp.textContent = "Sorteado (?)";
+            } else {
+                emojiComp.textContent = EMOJIS[compVal];
+                nameComp.textContent = `[${compVal}] ${ITENS[compVal]}`;
+            }
+
+            if (step.shakeTarget === "both") {
+                emojiJog.classList.remove("hand-shake");
+                emojiComp.classList.remove("hand-shake");
+                void emojiJog.offsetWidth;
+                emojiJog.classList.add("hand-shake");
+                emojiComp.classList.add("hand-shake");
+            }
+
+            document.getElementById("chant-jo").classList.toggle("lit", chants.jo);
+            document.getElementById("chant-ken").classList.toggle("lit", chants.ken);
+            document.getElementById("chant-po").classList.toggle("lit", chants.po);
+
+            banner.className = "result-banner";
+            if (outcome === "win") {
+                banner.classList.add("win");
+                banner.textContent = "🎉 JOGADOR VENCE!";
+                boxJog.classList.add("winner");
+                stageTag.textContent = "Vitória do Jogador";
+            } else if (outcome === "lose") {
+                banner.classList.add("lose");
+                banner.textContent = "🤖 COMPUTADOR VENCE!";
+                boxComp.classList.add("winner");
+                stageTag.textContent = "Vitória do Computador";
+            } else if (outcome === "draw") {
+                banner.classList.add("draw");
+                banner.textContent = "🤝 EMPATE!";
+                stageTag.textContent = "Empate na rodada";
+            } else if (outcome === "invalid") {
+                banner.classList.add("err");
+                banner.textContent = "⚠️ JOGADA INVÁLIDA! (Fora de 0, 1, 2)";
+                stageTag.textContent = "Bloqueado na validação";
+            } else {
+                banner.textContent = "Aguardando avaliação das condições...";
+                stageTag.textContent = step.phase;
+            }
+
+            // 6. Matriz 3x3
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    const cell = document.getElementById(`cell-${r}-${c}`);
+                    const active = matrixCell && matrixCell[0] === r && matrixCell[1] === c;
+                    cell.classList.toggle("cell-active", Boolean(active));
+                }
+            }
+
+            // 7. Terminal Integrado
+            const finished = idx === steps.length - 1;
+            const termHtml = logs.map((line) => {
+                let color = "#cccccc";
+                if (line.includes("JOGADOR VENCE")) color = "#34d399";
+                else if (line.includes("COMPUTADOR VENCE")) color = "#c084fc";
+                else if (line.includes("EMPATE")) color = "#fbbf24";
+                else if (line.includes("INVÁLIDA")) color = "#f87171";
+                else if (line === "JO" || line === "KEN" || line === "PÔ!!!") color = "#38bdf8";
+                return `<div style="color:${color}; font-weight:${color !== '#cccccc' ? '700' : '400'};">${escapeHtml(line)}</div>`;
+            }).join("");
+
+            document.getElementById("terminal-lines").innerHTML = termHtml + (finished
+                ? `<div class="term-prompt" style="margin-top:4px;">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="cursor-blink"></span></div>`
+                : `<div style="margin-top:2px;"><span class="cursor-blink"></span></div>`
+            );
+            const termBody = document.getElementById("terminal-body");
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER E INTERAÇÕES
+        // =========================================================================
+        function stopTimer() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            document.getElementById("play-icon").textContent = "▶";
+            document.getElementById("play-label").textContent = "Continuar";
+            document.getElementById("status-dot").classList.add("dot-paused");
+            document.getElementById("status-badge-text").textContent = "PAUSADO";
+        }
+
+        function startTimer() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+                renderStep(0);
+            }
+            isPlaying = true;
+            document.getElementById("play-icon").textContent = "⏸";
+            document.getElementById("play-label").textContent = "Pausar";
+            document.getElementById("status-dot").classList.remove("dot-paused");
+            document.getElementById("status-badge-text").textContent = "AO VIVO";
+            tick();
+        }
+
+        function tick() {
+            if (!isPlaying) return;
+            if (currentIdx >= steps.length - 1) {
+                stopTimer();
+                return;
+            }
+            const delay = parseInt(document.getElementById("speed-select").value, 10);
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIdx < steps.length - 1) {
+                    currentIdx += 1;
+                    renderStep(currentIdx);
+                    tick();
+                } else {
+                    stopTimer();
+                }
+            }, delay);
+        }
+
+        function resolveComputerChoice() {
+            const raw = document.getElementById("comp-select").value;
+            if (raw === "random") {
+                return Math.floor(Math.random() * 3);
+            }
+            return parseInt(raw, 10);
+        }
+
+        function startNewRound() {
+            if (timerId) clearTimeout(timerId);
+            const compChoice = resolveComputerChoice();
+            steps = buildExecutionSteps(selectedPlayer, compChoice);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        // Eventos dos botões de jogada do jogador
+        document.querySelectorAll("[data-player]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("[data-player]").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                selectedPlayer = parseInt(btn.dataset.player, 10);
+                startNewRound();
+            });
+        });
+
+        document.getElementById("comp-select").addEventListener("change", () => {
+            startNewRound();
+        });
+
+        document.getElementById("btn-play-pause").addEventListener("click", () => {
+            isPlaying ? stopTimer() : startTimer();
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx > 0) {
+                currentIdx -= 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx < steps.length - 1) {
+                currentIdx += 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            startNewRound();
+        });
+
+        document.getElementById("speed-select").addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                tick();
+            }
+        });
+
+        // Atalhos de teclado (Espaço, Setas)
+        window.addEventListener("keydown", (e) => {
+            if (["SELECT", "INPUT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.getElementById("btn-play-pause").click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                document.getElementById("btn-next").click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                document.getElementById("btn-prev").click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditor();
+            startNewRound();
+        };
+    </script>
+</body>
+</html>

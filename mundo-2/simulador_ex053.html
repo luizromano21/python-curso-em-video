@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual — ex053.py (Detector de Palíndromo)</title>
+    <style>
+        :root {
+            --bg-app: #141414;
+            --bg-editor: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-tab-inactive: #2d2d2d;
+            --bg-panel: #18181b;
+            --bg-card: #222227;
+            --bg-card-inner: #18181c;
+            --border-subtle: #32323a;
+            --border-vscode: #333333;
+            --ruler-color: #6e40c9;
+            --status-blue: #007acc;
+            --text-main: #cccccc;
+            --text-muted: #8b8b8b;
+            --text-bright: #ffffff;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-blue: #38bdf8;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR DE CONTROLES
+           ========================================================= */
+        .top-bar {
+            background-color: #202024;
+            border-bottom: 1px solid #2e2e34;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vscode-logo {
+            width: 20px;
+            height: 20px;
+            color: #3794ff;
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: var(--accent-amber);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            animation: pulseDot 1.3s infinite;
+        }
+
+        .dot-paused {
+            background: #71717a;
+            animation: none;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .controls-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-box {
+            background: #161619;
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a1a1aa;
+        }
+
+        .input-phrase {
+            background: #242429;
+            color: #ffffff;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-size: 12px;
+            font-weight: 600;
+            width: 170px;
+            outline: none;
+            user-select: text;
+        }
+
+        .input-phrase:focus {
+            border-color: var(--accent-amber);
+        }
+
+        .btn {
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #e4e4e7;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #35353b;
+            border-color: #52525b;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-preset.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-preset-non.active {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: #f87171;
+            color: #fca5a5;
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #fbbf24;
+            border-color: #fde68a;
+        }
+
+        select.select-dark {
+            background: #27272a;
+            color: #f4f4f5;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select.select-dark:focus {
+            border-color: #fbbf24;
+        }
+
+        /* =========================================================
+           LAYOUT PRINCIPAL (SPLIT SCREEN 50% / 50%)
+           ========================================================= */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           PAINEL ESQUERDO — EDITOR VS CODE DARK+
+           ========================================================= */
+        .editor-pane {
+            background-color: var(--bg-editor);
+            border-right: 1px solid var(--border-vscode);
+            display: flex;
+            flex-direction: column;
+            min-height: 460px;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            height: 35px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #1e1e1e;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            height: 100%;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #969696;
+            background: var(--bg-tab-inactive);
+            border-right: 1px solid #252526;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: var(--bg-editor);
+            color: #ffffff;
+            border-top: 2px solid var(--status-blue);
+        }
+
+        .py-icon {
+            color: #519aba;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .breadcrumb-bar {
+            height: 25px;
+            background: var(--bg-editor);
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .breadcrumb-ctx {
+            color: var(--accent-amber);
+        }
+
+        .editor-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-bar {
+            width: 42px;
+            background: var(--bg-activity);
+            border-right: 1px solid #252526;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            gap: 18px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .activity-icon.active {
+            color: #ffffff;
+        }
+
+        .activity-debug {
+            padding: 6px;
+            border-radius: 6px;
+            background: #252526;
+            color: var(--accent-amber);
+            display: flex;
+        }
+
+        .code-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            padding: 12px 0;
+            font-size: 12.5px;
+            line-height: 1.68;
+        }
+
+        .ruler-88 {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(3.3rem + 88ch);
+            width: 1px;
+            background-color: var(--ruler-color);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .code-lines-wrapper {
+            min-width: 780px;
+        }
+
+        .code-row {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            transition: background-color 0.14s ease;
+        }
+
+        .code-row.active-line {
+            background-color: rgba(255, 204, 0, 0.15);
+            box-shadow: inset 3px 0 0 #ffcc00;
+        }
+
+        .gutter-arrow {
+            width: 16px;
+            color: var(--accent-amber);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .gutter-num {
+            width: 26px;
+            text-align: right;
+            padding-right: 12px;
+            color: #858585;
+            flex-shrink: 0;
+        }
+
+        .code-row.active-line .gutter-num {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .code-text {
+            white-space: pre;
+            color: #d4d4d4;
+        }
+
+        /* Syntax Highlighting VS Code Dark+ */
+        .tok-comment { color: #6a9955; }
+        .tok-kw { color: #c586c0; }
+        .tok-fn { color: #dcdcaa; }
+        .tok-str { color: #ce9178; }
+        .tok-num { color: #b5cea8; }
+        .tok-builtin { color: #569cd6; }
+
+        .inline-badge {
+            margin-left: 12px;
+            padding: 1px 8px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .badge-true {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+        }
+
+        .badge-false {
+            background: rgba(248, 113, 113, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+
+        /* =========================================================
+           PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL
+           ========================================================= */
+        .runtime-pane {
+            background-color: var(--bg-panel);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            overflow-y: auto;
+        }
+
+        .progress-strip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11.5px;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 6px;
+            background: #2e2e36;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 11px 14px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #a1a1aa;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #27272a;
+            color: #d4d4d8;
+            border: 1px solid #3f3f46;
+        }
+
+        .explain-text {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #f4f4f5;
+        }
+
+        /* Pipeline de String */
+        .pipeline-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .pipe-row {
+            background: var(--bg-card-inner);
+            border: 1px solid #2c2c35;
+            border-radius: 8px;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: all 0.25s ease;
+        }
+
+        .pipe-row.active-pipe {
+            border-color: var(--accent-amber);
+            background: rgba(251, 191, 36, 0.07);
+        }
+
+        .pipe-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 130px;
+        }
+
+        .pipe-var {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #9cdcfe;
+        }
+
+        .pipe-method {
+            font-size: 10px;
+            color: #8b8b8b;
+        }
+
+        .pipe-content {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            justify-content: flex-end;
+        }
+
+        .str-pill {
+            background: #25252d;
+            border: 1px solid #383844;
+            color: #ce9178;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .list-chip {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            color: #7dd3fc;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        /* Células Indexadas de junto e inverso */
+        .char-grid-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .char-track-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #a1a1aa;
+            margin-bottom: 5px;
+        }
+
+        .char-cells {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .char-cell {
+            width: 32px;
+            border-radius: 6px;
+            background: #18181c;
+            border: 1px solid #2e2e38;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3px 0;
+            transition: all 0.2s ease;
+        }
+
+        .char-cell .c-idx {
+            font-size: 9.5px;
+            color: #71717a;
+            line-height: 1.1;
+        }
+
+        .char-cell .c-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: #e4e4e7;
+            line-height: 1.35;
+        }
+
+        /* Ponteiro ativo no laço reverso */
+        .char-cell.pointer-active {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.22);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(251, 191, 36, 0.2);
+        }
+
+        .char-cell.pointer-active .c-idx {
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        .char-cell.pointer-active .c-val {
+            color: #ffffff;
+        }
+
+        /* Célula recém-adicionada no inverso */
+        @keyframes popChar {
+            0% { transform: scale(0.75); opacity: 0.3; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .char-cell.just-added {
+            animation: popChar 0.3s ease-out;
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.18);
+        }
+
+        /* Comparação Final (Match / Mismatch) */
+        .char-cell.cmp-match {
+            border-color: #34d399;
+            background: rgba(52, 211, 153, 0.18);
+        }
+        .char-cell.cmp-match .c-val {
+            color: #6ee7b7;
+        }
+
+        .char-cell.cmp-mismatch {
+            border-color: #f87171;
+            background: rgba(248, 113, 113, 0.22);
+        }
+        .char-cell.cmp-mismatch .c-val {
+            color: #fca5a5;
+        }
+
+        .loop-telemetry {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .telemetry-pill {
+            background: #16161a;
+            border: 1px solid #2e2e38;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-size: 11px;
+            color: #d4d4d8;
+        }
+
+        /* Terminal Integrado */
+        .terminal-card {
+            background: #181818;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 125px;
+        }
+
+        .terminal-header {
+            height: 28px;
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid #333333;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+        }
+
+        .terminal-tabs {
+            display: flex;
+            gap: 14px;
+            color: #888888;
+        }
+
+        .terminal-tabs span.active {
+            color: #ffffff;
+            font-weight: 700;
+            border-bottom: 1px solid var(--status-blue);
+            padding: 5px 0;
+        }
+
+        .terminal-body {
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .term-prompt {
+            color: #6a9955;
+            margin-bottom: 4px;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            background: #cccccc;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* =========================================================
+           BARRA DE STATUS INFERIOR VS CODE
+           ========================================================= */
+        .status-bar {
+            height: 24px;
+            background-color: var(--status-blue);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         1. BARRA SUPERIOR DE CONTROLES
+         ===================================================================== -->
+    <header class="top-bar">
+        <div class="title-group">
+            <svg class="vscode-logo" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.5 2L8.9 10.1 4.1 6.4 2 7.5v9l2.1 1.1 4.8-3.7L17.5 22l4.5-2.2V4.2L17.5 2zm0 15.1L11.6 12l5.9-5.1v10.2z"/>
+            </svg>
+            <div class="app-title">
+                <span>ex053.py — Detector de Palíndromo | Mundo 2</span>
+                <span class="badge-live">
+                    <span class="dot-pulse" id="status-dot"></span>
+                    <span id="status-badge-text">AO VIVO</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="controls-cluster">
+            <!-- Input e Exemplos Rápidos -->
+            <form id="phrase-form" class="control-box">
+                <label for="input-phrase" class="control-label">Frase:</label>
+                <input
+                    id="input-phrase"
+                    type="text"
+                    maxlength="28"
+                    value="APOS A SOPA"
+                    class="input-phrase mono"
+                    placeholder="Digite uma frase..."
+                />
+                <button type="submit" class="btn">Executar</button>
+            </form>
+
+            <div class="control-box">
+                <button type="button" class="btn btn-preset active" data-phrase="APOS A SOPA">APOS A SOPA</button>
+                <button type="button" class="btn btn-preset" data-phrase="A SACADA DA CASA">A SACADA DA CASA</button>
+                <button type="button" class="btn btn-preset" data-phrase="O LOBO AMA O BOLO">O LOBO AMA O BOLO</button>
+                <button type="button" class="btn btn-preset-non" data-phrase="PYTHON NO SENAC">PYTHON NO SENAC</button>
+            </div>
+
+            <!-- Controles de Reprodução -->
+            <div class="control-box">
+                <button type="button" id="btn-play-pause" class="btn btn-primary" title="Espaço">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pausar</span>
+                </button>
+                <button type="button" id="btn-prev" class="btn" title="Seta Esquerda (←)">◀ Anterior</button>
+                <button type="button" id="btn-next" class="btn" title="Seta Direita (→)">Próxima ▶</button>
+                <button type="button" id="btn-reset" class="btn" title="Reiniciar">↺ Reiniciar</button>
+                <select id="speed-select" class="select-dark" title="Velocidade da animação">
+                    <option value="1300">Lento</option>
+                    <option value="650" selected>Normal</option>
+                    <option value="250">Rápido</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. ÁREA PRINCIPAL SPLIT-SCREEN
+         ===================================================================== -->
+    <main class="main-grid">
+
+        <!-- PAINEL ESQUERDO — EDITOR VS CODE DARK+ -->
+        <section class="editor-pane">
+            <div class="editor-tabs">
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex051.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex052.py</span>
+                </div>
+                <div class="tab active">
+                    <span class="py-icon">PY</span>
+                    <span>ex053.py</span>
+                </div>
+                <div class="tab">
+                    <span class="py-icon">PY</span>
+                    <span>ex054.py</span>
+                </div>
+            </div>
+
+            <div class="breadcrumb-bar">
+                <span>mundo-2</span>
+                <span>›</span>
+                <span class="py-icon">PY</span>
+                <span style="color:#cccccc;">ex053.py</span>
+                <span>›</span>
+                <span class="breadcrumb-ctx mono" id="breadcrumb-context">Entrada de Dados</span>
+            </div>
+
+            <div class="editor-body">
+                <!-- Activity Bar lateral -->
+                <div class="activity-bar">
+                    <svg class="activity-icon active" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/>
+                        <path d="M6 8.5v7A2.5 2.5 0 008.5 18H15.5M18 8.5v7"/>
+                    </svg>
+                    <div class="activity-debug">
+                        <svg class="activity-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Código Python exato (19 linhas) -->
+                <div class="code-scroll mono" id="code-scroll">
+                    <div class="ruler-88" title="Limite PEP 8 / Black (88 caracteres)"></div>
+                    <div class="code-lines-wrapper" id="code-lines"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DIREITO — EXECUÇÃO PRÁTICA EM TEMPO REAL -->
+        <section class="runtime-pane">
+
+            <!-- Barra de Progresso -->
+            <div class="progress-strip">
+                <span>Passo <strong id="step-counter" class="mono" style="color:#fff;">1 / 1</strong></span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span class="mono" style="color:#a1a1aa; font-size:11px;">Espaço: Play/Pause | ← →: Passo</span>
+            </div>
+
+            <!-- Card 1: O que esta linha faz agora -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" style="color:#fbbf24;">
+                        ● O que esta linha faz agora (Linha <span id="explain-line">5</span>)
+                    </span>
+                    <span class="card-tag" id="explain-phase">Tratamento de String</span>
+                </div>
+                <p class="explain-text" id="explain-text">Carregando simulação...</p>
+            </div>
+
+            <!-- Card 2: Pipeline de Tratamento de String -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Pipeline de Tratamento de String (Linhas 5 a 7)</span>
+                    <span style="font-size:11px; color:#71717a;">Remoção de espaços e padronização</span>
+                </div>
+
+                <div class="pipeline-steps">
+                    <!-- Etapa 1: frase -->
+                    <div class="pipe-row" id="pipe-frase">
+                        <div class="pipe-meta">
+                            <span class="pipe-var mono">1. frase</span>
+                            <span class="pipe-method mono">.strip().upper()</span>
+                        </div>
+                        <div class="pipe-content mono" id="val-frase">
+                            <span style="color:#71717a; font-size:11.5px;">Aguardando linha 5...</span>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 2: palavras -->
+                    <div class="pipe-row" id="pipe-palavras">
+                        <div class="pipe-meta">
+                            <span class="pipe-var mono">2. palavras</span>
+                            <span class="pipe-method mono">frase.split() → list</span>
+                        </div>
+                        <div class="pipe-content mono" id="val-palavras">
+                            <span style="color:#71717a; font-size:11.5px;">Aguardando linha 6...</span>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 3: junto -->
+                    <div class="pipe-row" id="pipe-junto">
+                        <div class="pipe-meta">
+                            <span class="pipe-var mono">3. junto</span>
+                            <span class="pipe-method mono">''.join(palavras)</span>
+                        </div>
+                        <div class="pipe-content mono" id="val-junto-summary">
+                            <span style="color:#71717a; font-size:11.5px;">Aguardando linha 7...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Construção do inverso (Laço Reverso) & Comparação -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Varredura Reversa &amp; Construção de <code class="mono" style="color:#9cdcfe; text-transform:none;">inverso</code></span>
+                    <span class="card-tag mono" id="range-badge">range(len(junto) - 1, -1, -1)</span>
+                </div>
+
+                <div class="char-grid-section">
+                    <!-- Vetor junto com índices -->
+                    <div>
+                        <div class="char-track-label mono">
+                            <span><strong style="color:#9cdcfe;">junto</strong> (leitura de trás para frente)</span>
+                            <span id="len-junto-label" style="color:#71717a;">len(junto) = 0</span>
+                        </div>
+                        <div class="char-cells mono" id="cells-junto">
+                            <span style="font-size:11.5px; color:#71717a;">Aguardando formação de junto...</span>
+                        </div>
+                    </div>
+
+                    <!-- Vetor inverso sendo preenchido -->
+                    <div>
+                        <div class="char-track-label mono">
+                            <span><strong style="color:#38bdf8;">inverso</strong> (concatenação passo a passo)</span>
+                            <span id="inverso-str-preview" style="color:#ce9178;">''</span>
+                        </div>
+                        <div class="char-cells mono" id="cells-inverso">
+                            <span style="font-size:11.5px; color:#71717a;">Aguardando linha 9...</span>
+                        </div>
+                    </div>
+
+                    <!-- Telemetria do Laço -->
+                    <div class="loop-telemetry mono" id="loop-telemetry">
+                        <span class="telemetry-pill">Índice <strong style="color:#fbbf24;">letra</strong>: <span id="tel-letra">—</span></span>
+                        <span class="telemetry-pill">Caractere <strong style="color:#38bdf8;">junto[letra]</strong>: <span id="tel-char">—</span></span>
+                        <span class="telemetry-pill">Progresso: <span id="tel-prog">0 / 0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Terminal Integrado -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-tabs">
+                        <span>PROBLEMAS</span>
+                        <span>SAÍDA</span>
+                        <span class="active">TERMINAL</span>
+                    </div>
+                    <span class="mono" style="color:#888888; font-size:10px;">Python 3.15 — powershell</span>
+                </div>
+                <div class="terminal-body mono" id="terminal-body">
+                    <div class="term-prompt">PS C:\Users\luizr\...\mundo-2&gt; python ex053.py</div>
+                    <div id="terminal-lines"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         3. BARRA DE STATUS INFERIOR VS CODE
+         ===================================================================== -->
+    <footer class="status-bar">
+        <div class="status-group">
+            <span style="font-weight:600;">⎇ main*</span>
+            <span>⊗ 0 ⚠ 0</span>
+        </div>
+        <div class="status-group">
+            <span id="status-cursor">Ln 5, Col 1</span>
+            <span>Espaços: 4</span>
+            <span>UTF-8</span>
+            <span>{} Python</span>
+            <span style="font-weight:600;">Python 3.15</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. CÓDIGO PYTHON EXATO DO ARQUIVO mundo-2/ex053.py (19 LINHAS)
+        // =========================================================================
+        const CODE_LINES = [
+            { num: 1,  text: "# Crie um programa que leia uma frase qualquer e diga se ela é um palíndromo, desconsiderando os", type: "comment" },
+            { num: 2,  text: "# espaços.", type: "comment" },
+            { num: 3,  text: "# Exemplos de palíndromos: APÓS A SOPA, A SACADA DA CASA, A TORRE DA DERROTA, O LOBO AMA O BOLO", type: "comment" },
+            { num: 4,  text: "# ANOTARAM A DATA DA MARATONA.", type: "comment" },
+            { num: 5,  text: "frase = str(input('Digite uma frase: ')).strip().upper()", type: "code" },
+            { num: 6,  text: "palavras = frase.split() #fatia uma string em várias partes e devolve essas partes dentro de uma lista", type: "code" },
+            { num: 7,  text: "junto = ''.join(palavras) #pega a lista de strings e cola tudo em um único texto", type: "code" },
+            { num: 8,  text: "", type: "blank" },
+            { num: 9,  text: "inverso = ''", type: "code" },
+            { num: 10, text: "for letra in range(len(junto) - 1, -1, -1):", type: "code" },
+            { num: 11, text: "    inverso += junto[letra]", type: "code" },
+            { num: 12, text: "", type: "blank" },
+            { num: 13, text: "# linhas 9, 10 e 11, podem ser substituídas por:", type: "comment" },
+            { num: 14, text: "# inverso = junto[::-1]", type: "comment" },
+            { num: 15, text: "", type: "blank" },
+            { num: 16, text: "if inverso == junto:", type: "code" },
+            { num: 17, text: "    print('Temos um palíndromo!')", type: "code" },
+            { num: 18, text: "else:", type: "code" },
+            { num: 19, text: "    print('Não é um palíndromo!')", type: "code" }
+        ];
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function highlightLine(lineObj) {
+            if (lineObj.type === "blank") return "&nbsp;";
+            if (lineObj.type === "comment") {
+                return `<span class="tok-comment">${escapeHtml(lineObj.text)}</span>`;
+            }
+
+            // Separa código de comentário inline (linhas 6 e 7)
+            let codePart = lineObj.text;
+            let commentPart = "";
+            const hashIdx = lineObj.text.indexOf("#");
+            if (hashIdx !== -1) {
+                codePart = lineObj.text.slice(0, hashIdx);
+                commentPart = lineObj.text.slice(hashIdx);
+            }
+
+            let html = escapeHtml(codePart);
+            html = html.replace(/('[^']*')/g, '<span class="tok-str">$1</span>');
+            html = html.replace(/\b(for|in|if|else)\b/g, '<span class="tok-kw">$1</span>');
+            html = html.replace(/\b(str|input|range|len|print)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+            html = html.replace(/\b(strip|upper|split|join)\b(?=\()/g, '<span class="tok-fn">$1</span>');
+            html = html.replace(/(?<![#\w-])\b(\d+)\b(?![^<]*>)/g, '<span class="tok-num">$1</span>');
+
+            if (commentPart) {
+                html += `<span class="tok-comment">${escapeHtml(commentPart)}</span>`;
+            }
+            return html;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById("code-lines");
+            container.innerHTML = CODE_LINES.map((line) => `
+                <div class="code-row" id="row-${line.num}">
+                    <span class="gutter-arrow" id="arrow-${line.num}"></span>
+                    <span class="gutter-num">${line.num}</span>
+                    <span class="code-text">${highlightLine(line)}</span>
+                    <span class="inline-badge" id="badge-${line.num}" style="display:none;"></span>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 2. GERADOR DE PASSOS DA EXECUÇÃO (LINHA A LINHA EXATO)
+        // =========================================================================
+        function buildExecutionSteps(rawInput) {
+            const steps = [];
+            const logs = [];
+
+            const cleanInput = rawInput.trim().length > 0 ? rawInput : "APOS A SOPA";
+            const fraseVal = cleanInput.trim().toUpperCase();
+            const palavrasVal = fraseVal.split(/\s+/);
+            const juntoVal = palavrasVal.join("");
+            const n = juntoVal.length;
+
+            let stageFrase = null;
+            let stagePalavras = null;
+            let stageJunto = null;
+            let inversoReady = false;
+            let inversoVal = "";
+            let activePointer = null;
+            let justAddedIdx = null;
+            let comparingMode = false;
+            let isPalindrome = inversoVal === juntoVal;
+
+            const snap = (line, phase, context, explanation, condBadge = null, activePipe = null) => {
+                steps.push({
+                    line,
+                    phase,
+                    context,
+                    explanation,
+                    condBadge,
+                    activePipe,
+                    state: {
+                        frase: stageFrase,
+                        palavras: stagePalavras ? [...stagePalavras] : null,
+                        junto: stageJunto,
+                        inversoReady,
+                        inverso: inversoVal,
+                        activePointer,
+                        justAddedIdx,
+                        comparingMode,
+                        isPalindrome: inversoVal === juntoVal,
+                        logs: [...logs]
+                    }
+                });
+                justAddedIdx = null;
+            };
+
+            // Linha 5: frase = str(input('Digite uma frase: ')).strip().upper()
+            stageFrase = fraseVal;
+            logs.push(`Digite uma frase: ${cleanInput}`);
+            snap(
+                5,
+                "Entrada e Padronização",
+                "frase = .strip().upper()",
+                `Lê a frase "${cleanInput}", remove espaços extras nas pontas com .strip() e converte todas as letras para maiúsculas com .upper() → '${fraseVal}'.`,
+                null,
+                "frase"
+            );
+
+            // Linha 6: palavras = frase.split()
+            stagePalavras = palavrasVal;
+            snap(
+                6,
+                "Fatiamento em Lista",
+                "palavras = frase.split()",
+                `O método .split() fatia a string nos espaços em branco e devolve uma lista com ${palavrasVal.length} palavra(s): [${palavrasVal.map(p => `'${p}'`).join(", ")}].`,
+                null,
+                "palavras"
+            );
+
+            // Linha 7: junto = ''.join(palavras)
+            stageJunto = juntoVal;
+            snap(
+                7,
+                "Junção sem Espaços",
+                "junto = ''.join(palavras)",
+                `O método ''.join(palavras) cola todos os itens da lista sem nenhum espaço entre eles, formando '${juntoVal}' (${n} caracteres indexados de 0 a ${n - 1}).`,
+                null,
+                "junto"
+            );
+
+            // Linha 9: inverso = ''
+            inversoReady = true;
+            inversoVal = "";
+            snap(
+                9,
+                "Acumulador Vazio",
+                "inverso = ''",
+                "Inicializa a variável acumuladora inverso como uma string vazia (''), pronta para receber os caracteres de trás para frente."
+            );
+
+            // Laço for letra in range(len(junto) - 1, -1, -1):
+            for (let letra = n - 1; letra >= 0; letra--) {
+                activePointer = letra;
+                const charAtual = juntoVal[letra];
+
+                // Linha 10
+                snap(
+                    10,
+                    "Laço Reverso (for)",
+                    `letra = ${letra} ('${charAtual}')`,
+                    letra === n - 1
+                        ? `Inicia o range(${n - 1}, -1, -1) no último índice (${letra}). A variável letra aponta para o caractere '${charAtual}'.`
+                        : `O passo -1 decrementa o índice para letra = ${letra}, apontando agora para o caractere '${charAtual}'.`
+                );
+
+                // Linha 11
+                inversoVal += charAtual;
+                justAddedIdx = inversoVal.length - 1;
+                snap(
+                    11,
+                    "Concatenação Reversa",
+                    `inverso += '${charAtual}'`,
+                    `Lê junto[${letra}] ('${charAtual}') e concatena ao final de inverso, que agora vale '${inversoVal}'.`
+                );
+            }
+
+            // Linha 16: if inverso == junto:
+            activePointer = null;
+            comparingMode = true;
+            isPalindrome = inversoVal === juntoVal;
+
+            snap(
+                16,
+                "Comparação Final",
+                "if inverso == junto",
+                isPalindrome
+                    ? `Compara inverso ('${inversoVal}') com junto ('${juntoVal}'). Todas as ${n} posições coincidem perfeitamente → True!`
+                    : `Compara inverso ('${inversoVal}') com junto ('${juntoVal}'). Há caracteres divergentes entre a leitura normal e a invertida → False!`,
+                { text: `'${inversoVal}' == '${juntoVal}' → ${isPalindrome ? "True" : "False"}`, isTrue: isPalindrome }
+            );
+
+            if (isPalindrome) {
+                logs.push("Temos um palíndromo!");
+                snap(
+                    17,
+                    "Resultado Positivo",
+                    "Temos um palíndromo!",
+                    "Como a comparação foi True, entra no bloco if e imprime 'Temos um palíndromo!' no terminal."
+                );
+            } else {
+                snap(
+                    18,
+                    "Desvio Condicional",
+                    "Desviando para else",
+                    "Como a comparação resultou em False, o Python ignora a linha 17 e salta para o bloco else."
+                );
+                logs.push("Não é um palíndromo!");
+                snap(
+                    19,
+                    "Resultado Negativo",
+                    "Não é um palíndromo!",
+                    "Executa o bloco else e imprime 'Não é um palíndromo!' no terminal."
+                );
+            }
+
+            return steps;
+        }
+
+        // =========================================================================
+        // 3. ATUALIZAÇÃO VISUAL DA INTERFACE
+        // =========================================================================
+        let steps = [];
+        let currentIdx = 0;
+        let isPlaying = true;
+        let timerId = null;
+
+        function renderStep(idx) {
+            const step = steps[idx];
+            if (!step) return;
+
+            // 1. Editor VS Code
+            CODE_LINES.forEach((l) => {
+                const row = document.getElementById(`row-${l.num}`);
+                const arrow = document.getElementById(`arrow-${l.num}`);
+                const badge = document.getElementById(`badge-${l.num}`);
+
+                if (l.num === step.line) {
+                    row.classList.add("active-line");
+                    arrow.textContent = "➤";
+                    if (step.condBadge) {
+                        badge.style.display = "inline-block";
+                        badge.textContent = step.condBadge.text;
+                        badge.className = `inline-badge ${step.condBadge.isTrue ? "badge-true" : "badge-false"}`;
+                    } else {
+                        badge.style.display = "none";
+                    }
+                } else {
+                    row.classList.remove("active-line");
+                    arrow.textContent = "";
+                    badge.style.display = "none";
+                }
+            });
+
+            // 2. Breadcrumb, Status Bar e Progresso
+            document.getElementById("breadcrumb-context").textContent = step.context;
+            document.getElementById("status-cursor").textContent = `Ln ${step.line}, Col 1`;
+            document.getElementById("step-counter").textContent = `${idx + 1} / ${steps.length}`;
+            document.getElementById("progress-fill").style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            document.getElementById("btn-prev").disabled = idx === 0;
+            document.getElementById("btn-next").disabled = idx === steps.length - 1;
+
+            // 3. Explicação da linha atual
+            document.getElementById("explain-line").textContent = step.line;
+            document.getElementById("explain-phase").textContent = step.phase;
+            document.getElementById("explain-text").textContent = step.explanation;
+
+            // 4. Pipeline de String
+            const { frase, palavras, junto, inversoReady, inverso, activePointer, justAddedIdx, comparingMode } = step.state;
+
+            document.getElementById("pipe-frase").classList.toggle("active-pipe", step.activePipe === "frase");
+            document.getElementById("pipe-palavras").classList.toggle("active-pipe", step.activePipe === "palavras");
+            document.getElementById("pipe-junto").classList.toggle("active-pipe", step.activePipe === "junto");
+
+            document.getElementById("val-frase").innerHTML = frase !== null
+                ? `<span class="str-pill">'${escapeHtml(frase)}'</span>`
+                : `<span style="color:#71717a; font-size:11.5px;">Aguardando linha 5...</span>`;
+
+            document.getElementById("val-palavras").innerHTML = palavras !== null
+                ? palavras.map((w, i) => `<span class="list-chip">[${i}] '${escapeHtml(w)}'</span>`).join("")
+                : `<span style="color:#71717a; font-size:11.5px;">Aguardando linha 6...</span>`;
+
+            document.getElementById("val-junto-summary").innerHTML = junto !== null
+                ? `<span class="str-pill" style="color:#6ee7b7;">'${escapeHtml(junto)}'</span>`
+                : `<span style="color:#71717a; font-size:11.5px;">Aguardando linha 7...</span>`;
+
+            // 5. Células Indexadas de junto e inverso
+            const cellsJuntoEl = document.getElementById("cells-junto");
+            const cellsInversoEl = document.getElementById("cells-inverso");
+            const lenLabel = document.getElementById("len-junto-label");
+            const rangeBadge = document.getElementById("range-badge");
+            const invPreview = document.getElementById("inverso-str-preview");
+
+            if (junto === null) {
+                lenLabel.textContent = "len(junto) = 0";
+                rangeBadge.textContent = "range(len(junto) - 1, -1, -1)";
+                cellsJuntoEl.innerHTML = `<span style="font-size:11.5px; color:#71717a;">Aguardando formação de junto...</span>`;
+            } else {
+                const n = junto.length;
+                lenLabel.textContent = `len(junto) = ${n} (índices 0..${n - 1})`;
+                rangeBadge.textContent = `range(${n - 1}, -1, -1)`;
+
+                cellsJuntoEl.innerHTML = junto.split("").map((ch, i) => {
+                    let cls = "char-cell";
+                    if (activePointer === i) cls += " pointer-active";
+                    if (comparingMode) {
+                        cls += (inverso[i] === ch) ? " cmp-match" : " cmp-mismatch";
+                    }
+                    return `
+                        <div class="${cls}">
+                            <span class="c-idx">[${i}]</span>
+                            <span class="c-val">${escapeHtml(ch)}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            if (!inversoReady) {
+                invPreview.textContent = "—";
+                cellsInversoEl.innerHTML = `<span style="font-size:11.5px; color:#71717a;">Aguardando linha 9...</span>`;
+            } else {
+                invPreview.textContent = `'${inverso}'`;
+                const totalSlots = junto ? junto.length : 0;
+                const slotHtml = [];
+
+                for (let i = 0; i < totalSlots; i++) {
+                    const ch = inverso[i];
+                    if (ch !== undefined) {
+                        let cls = "char-cell";
+                        if (justAddedIdx === i) cls += " just-added";
+                        if (comparingMode && junto) {
+                            cls += (junto[i] === ch) ? " cmp-match" : " cmp-mismatch";
+                        }
+                        slotHtml.push(`
+                            <div class="${cls}">
+                                <span class="c-idx">[${i}]</span>
+                                <span class="c-val">${escapeHtml(ch)}</span>
+                            </div>
+                        `);
+                    } else {
+                        slotHtml.push(`
+                            <div class="char-cell" style="opacity:0.35; border-style:dashed;">
+                                <span class="c-idx">[${i}]</span>
+                                <span class="c-val">·</span>
+                            </div>
+                        `);
+                    }
+                }
+                cellsInversoEl.innerHTML = slotHtml.join("");
+            }
+
+            // Telemetria do laço
+            document.getElementById("tel-letra").textContent = activePointer !== null ? activePointer : "—";
+            document.getElementById("tel-char").textContent = (activePointer !== null && junto) ? `'${junto[activePointer]}'` : "—";
+            document.getElementById("tel-prog").textContent = junto ? `${inverso.length} / ${junto.length}` : "0 / 0";
+
+            // 6. Terminal Integrado
+            const finished = idx === steps.length - 1;
+            const termHtml = step.state.logs.map((line) => {
+                let color = "#cccccc";
+                if (line.includes("Temos um palíndromo!")) color = "#34d399";
+                else if (line.includes("Não é um palíndromo!")) color = "#f87171";
+                return `<div style="color:${color}; font-weight:${color !== '#cccccc' ? '700' : '400'};">${escapeHtml(line)}</div>`;
+            }).join("");
+
+            document.getElementById("terminal-lines").innerHTML = termHtml + (finished
+                ? `<div class="term-prompt" style="margin-top:4px;">PS C:\\Users\\luizr\\...\\mundo-2&gt; <span class="cursor-blink"></span></div>`
+                : `<div style="margin-top:2px;"><span class="cursor-blink"></span></div>`
+            );
+            const termBody = document.getElementById("terminal-body");
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        // =========================================================================
+        // 4. CONTROLE DO TIMER E EVENTOS
+        // =========================================================================
+        function stopTimer() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            document.getElementById("play-icon").textContent = "▶";
+            document.getElementById("play-label").textContent = "Continuar";
+            document.getElementById("status-dot").classList.add("dot-paused");
+            document.getElementById("status-badge-text").textContent = "PAUSADO";
+        }
+
+        function startTimer() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+                renderStep(0);
+            }
+            isPlaying = true;
+            document.getElementById("play-icon").textContent = "⏸";
+            document.getElementById("play-label").textContent = "Pausar";
+            document.getElementById("status-dot").classList.remove("dot-paused");
+            document.getElementById("status-badge-text").textContent = "AO VIVO";
+            tick();
+        }
+
+        function tick() {
+            if (!isPlaying) return;
+            if (currentIdx >= steps.length - 1) {
+                stopTimer();
+                return;
+            }
+            const delay = parseInt(document.getElementById("speed-select").value, 10);
+            timerId = setTimeout(() => {
+                if (!isPlaying) return;
+                if (currentIdx < steps.length - 1) {
+                    currentIdx += 1;
+                    renderStep(currentIdx);
+                    tick();
+                } else {
+                    stopTimer();
+                }
+            }, delay);
+        }
+
+        function runWithPhrase(phrase) {
+            if (timerId) clearTimeout(timerId);
+            const clean = phrase.trim().length > 0 ? phrase : "APOS A SOPA";
+            document.getElementById("input-phrase").value = clean;
+
+            document.querySelectorAll("[data-phrase]").forEach((btn) => {
+                btn.classList.toggle("active", btn.dataset.phrase.toUpperCase() === clean.trim().toUpperCase());
+            });
+
+            steps = buildExecutionSteps(clean);
+            currentIdx = 0;
+            renderStep(0);
+            startTimer();
+        }
+
+        document.getElementById("phrase-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            runWithPhrase(document.getElementById("input-phrase").value);
+        });
+
+        document.querySelectorAll("[data-phrase]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                runWithPhrase(btn.dataset.phrase);
+            });
+        });
+
+        document.getElementById("btn-play-pause").addEventListener("click", () => {
+            isPlaying ? stopTimer() : startTimer();
+        });
+
+        document.getElementById("btn-prev").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx > 0) {
+                currentIdx -= 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-next").addEventListener("click", () => {
+            stopTimer();
+            if (currentIdx < steps.length - 1) {
+                currentIdx += 1;
+                renderStep(currentIdx);
+            }
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            runWithPhrase(document.getElementById("input-phrase").value);
+        });
+
+        document.getElementById("speed-select").addEventListener("change", () => {
+            if (isPlaying) {
+                if (timerId) clearTimeout(timerId);
+                tick();
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.getElementById("btn-play-pause").click();
+            } else if (e.code === "ArrowRight") {
+                e.preventDefault();
+                document.getElementById("btn-next").click();
+            } else if (e.code === "ArrowLeft") {
+                e.preventDefault();
+                document.getElementById("btn-prev").click();
+            }
+        });
+
+        window.onload = function () {
+            renderEditor();
+            runWithPhrase("APOS A SOPA");
+        };
+    </script>
+</body>
+</html>

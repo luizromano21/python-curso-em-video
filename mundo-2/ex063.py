@@ -1,5 +1,5 @@
 # Escreva um programa que leia um número n inteiro qualquer
-# e mostre na tela os n primeiros elementos de uma sequência de Fibonacci.
+# e mostre na tela os primeiros elementos de uma sequência de Fibonacci.
 
 n = int(input('Quantos termos você quer mostrar? '))
 t1 = 0
