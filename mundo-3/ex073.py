@@ -6,7 +6,7 @@
 # C - Uma lista com os times em ordem alfabética
 # D - Em que posição está o time da Chapecoense.
 
-tabela = ('Flamengo', 'Palmeiras', 'Cruzeiro', 'Fluminense', 'Atlético-PR', 'Bahia', 
+tabela = ('Flamengo', 'Palmeiras', 'Cruzeiro', 'Fluminense', 'Atlético-PR', 'Bahia',
           'Atlético-MG', 'Bragantino', 'Santos', 'São Paulo', 'Vasco', 'Coritiba',
           'Vitória', 'Botafogo', 'Corinthians', 'Grêmio', 'Mirassol',
           'Internacional', 'Remo', 'Chapecoense')
