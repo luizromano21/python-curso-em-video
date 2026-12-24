@@ -8,7 +8,7 @@ Repositório dedicado à resolução revisada e comentada dos exercícios do cur
 | :--- | :--- | :--- | :--- |
 | `mundo-1/` | Fundamentos, operadores, módulos e manipulação de texto | `ex001` – `ex035` | Concluído |
 | `mundo-2/` | Estruturas de controle (`if/elif`, `for`, `while`) | `ex036` – `ex071` | Concluído |
-| `mundo-3/` | Estruturas compostas, funções, modularização e exceções | `ex072` – `ex115` | Em andamento (`ex072` ao `ex077`) |
+| `mundo-3/` | Estruturas compostas, funções, modularização e exceções | `ex072` – `ex115` | Em andamento (`ex072` ao `ex083`) |
 | `mundo-4/` | Programação Orientada a Objetos (POO) | `ex116+` | Aguardando organização |
 
 ## Progresso no Curso
